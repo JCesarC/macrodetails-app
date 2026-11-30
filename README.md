@@ -1,81 +1,88 @@
 # MacroDetails
 
-> Asistente de regalos con AI sobre un marketplace curado de artesanos locales. Ciudad inicial: Campeche, México.
+> An AI gift concierge on top of a curated marketplace of local artisans. Launch city: Campeche, Mexico.
 
-Le cuentas a quién quieres sorprender, para qué ocasión y cuánto quieres gastar; MacroDetails te recomienda detalles reales del catálogo (flores, postres, chocolates, arreglos personalizados), los programa para la fecha exacta y te recuerda las fechas importantes del año.
+[![CI](https://github.com/JCesarC/macrodetails-app/actions/workflows/ci.yml/badge.svg)](https://github.com/JCesarC/macrodetails-app/actions/workflows/ci.yml)
 
-**Estado:** demo en construcción (Fase Demo, 17 nov – 1 dic 2026). Ver el [roadmap](docs/ROADMAP.md) y el [plan de producto](docs/PRODUCT-PLAN.md).
+## Status
+
+**🚧 Live demo: coming soon, targeted for December 12, 2026.** Active development; follow the progress in the [roadmap](docs/ROADMAP.md).
+
+| Stage                                                                       | Status         |
+| --------------------------------------------------------------------------- | -------------- |
+| Planning and architecture: product scope, modular monolith, AWS foundations | ✅ Done        |
+| Rebuild of the legacy apps into a typed monorepo with CI                    | ✅ Done        |
+| Catalog and storefront: browse, filters, search, product detail, live price | ✅ Done        |
+| Public deployment of the web and the API                                    | 🔄 In progress |
+| AI gift concierge: hybrid search, tool-using agent, evals                   | ⏳ Next        |
+| Checkout and orders: delivery slots, Stripe test mode                       | ⏳ Planned     |
+| Public demo with walkthrough video                                          | ⏳ Dec 12      |
+
+## What it is
+
+Tell MacroDetails who you want to surprise, for which occasion and how much you want to spend: it recommends real gifts from the catalog (flowers, desserts, chocolates, personalized pieces), schedules them for the exact date and reminds you of the important dates of the year.
 
 ## Stack
 
-| Capa      | Tecnología                                                          |
+| Layer     | Technology                                                          |
 | --------- | ------------------------------------------------------------------- |
 | Web       | Next.js 16 (App Router, Cache Components), React 19, Tailwind CSS 4 |
-| API       | NestJS 12 (ESM), Mongoose 9, Zod 4                                  |
-| Datos     | MongoDB Atlas (Vector Search), Redis                                |
-| Contratos | `@macrodetails/contracts`: esquemas Zod compartidos por web y API   |
-| Calidad   | Vitest, Supertest, oxlint, ESLint, Prettier, GitHub Actions         |
+| API       | NestJS 12 (ESM), Mongoose 9, Zod 4, OpenAPI (Swagger UI)            |
+| Data      | MongoDB Atlas (Vector Search), Redis                                |
+| Contracts | `@macrodetails/contracts`: Zod schemas shared by the web and API    |
+| Cloud     | Vercel (web and API), AWS S3 + CloudFront (media) with CDK          |
+| Quality   | Vitest, Supertest, oxlint, ESLint, Prettier, GitHub Actions         |
 | Monorepo  | pnpm workspaces + Turborepo                                         |
 
-## Estructura
+## Structure
 
 ```
 apps/
-  web/        Next.js: tienda, panel de proveedor y admin
-  api/        NestJS: monolito modular (ver docs/adr/0002)
+  web/        Next.js: storefront, vendor panel and admin
+  api/        NestJS: modular monolith with hexagonal modules
 packages/
-  contracts/  esquemas Zod y tipos compartidos
-  config/     configuración compartida de TypeScript
-infra/        AWS CDK: bucket S3 privado + CloudFront para imágenes
+  contracts/  shared Zod schemas and types
+  config/     shared TypeScript configuration
+infra/        AWS CDK: private S3 bucket + CloudFront for images
 docs/
-  ROADMAP.md      backlog por milestones
-  PRODUCT-PLAN.md visión y fases del producto
-  adr/        decisiones de arquitectura
+  ROADMAP.md  milestones, backlog and status
 ```
 
-## Correr en local
+## Run locally
 
-Requisitos: Node 24 (`.nvmrc`), pnpm (vía `corepack enable pnpm`) y Docker.
+Requirements: Node 24 (`.nvmrc`), pnpm (via `corepack enable pnpm`) and Docker.
 
 ```bash
 pnpm install
-cp .env.example .env                     # credenciales de Mongo local
+cp .env.example .env                     # local MongoDB credentials
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
-pnpm infra:up                            # MongoDB (Atlas local, con auth) + Redis
-pnpm --filter @macrodetails/api seed     # 6 proveedores y 42 productos de demo
-pnpm dev                                 # web en :3000, API en :4000
+pnpm infra:up                            # MongoDB (Atlas local, with auth) + Redis
+pnpm --filter @macrodetails/api seed     # 6 vendors and 42 demo products
+pnpm dev                                 # web on :3000, API on :4000
 ```
 
 - Web: http://localhost:3000
-- Salud de la API: http://localhost:4000/api/v1/health
-- Catálogo: http://localhost:4000/api/v1/products?category=flowers&occasion=birthday
+- API docs: http://localhost:4000/api/docs
+- API health: http://localhost:4000/api/v1/health
 
-Para usar MongoDB Atlas en lugar del contenedor local solo cambia `MONGODB_URI` en `apps/api/.env`.
+To use MongoDB Atlas instead of the local container, change `MONGODB_URI` in `apps/api/.env`.
 
 ## Scripts
 
-| Comando                                        | Qué hace                                              |
-| ---------------------------------------------- | ----------------------------------------------------- |
-| `pnpm dev`                                     | Levanta todas las apps en modo desarrollo             |
-| `pnpm build`                                   | Compila paquetes y apps                               |
-| `pnpm lint` / `pnpm typecheck`                 | Lint y revisión de tipos en todo el monorepo          |
-| `pnpm test`                                    | Tests unitarios                                       |
-| `pnpm test:e2e`                                | Tests e2e de la API (requiere `pnpm infra:up`)        |
-| `pnpm format`                                  | Formatea con Prettier                                 |
-| `pnpm --filter @macrodetails/api seed`         | Carga proveedores y productos de demo (idempotente)   |
-| `pnpm --filter @macrodetails/infra synth`      | Genera las plantillas de CloudFormation               |
-| `pnpm --filter @macrodetails/infra cdk:deploy` | Despliega la infraestructura (requiere `AWS_PROFILE`) |
+| Command                                        | What it does                                        |
+| ---------------------------------------------- | --------------------------------------------------- |
+| `pnpm dev`                                     | Runs every app in development mode                  |
+| `pnpm build`                                   | Builds packages and apps                            |
+| `pnpm lint` / `pnpm typecheck`                 | Lint and type checks across the monorepo            |
+| `pnpm test`                                    | Unit tests                                          |
+| `pnpm test:e2e`                                | API e2e tests (requires `pnpm infra:up`)            |
+| `pnpm format`                                  | Formats with Prettier                               |
+| `pnpm --filter @macrodetails/api seed`         | Loads demo vendors and products (idempotent)        |
+| `pnpm --filter @macrodetails/infra synth`      | Generates the CloudFormation templates              |
+| `pnpm --filter @macrodetails/infra cdk:deploy` | Deploys the infrastructure (requires `AWS_PROFILE`) |
 
-## Convenciones
+## Conventions
 
-- **Código en inglés:** identificadores, comentarios, nombres de tests, logs y mensajes de error.
-- **Textos de la UI fuera del código:** viven en diccionarios JSON en `apps/web/src/i18n/messages/<locale>/<namespace>.json` y se leen con `getMessages()`. Hoy existe `es-MX`; para agregar otro idioma se crea su carpeta con las mismas llaves.
-
-## Decisiones de arquitectura
-
-- [0001 · Monorepo con pnpm y Turborepo](docs/adr/0001-monorepo.md)
-- [0002 · Monolito modular con arquitectura hexagonal por módulo](docs/adr/0002-monolito-modular-hexagonal.md)
-- [0003 · NestJS para la API](docs/adr/0003-nestjs.md)
-- [0004 · Estructura de cuentas y región de AWS](docs/adr/0004-cuentas-y-region-aws.md)
-- [0005 · API en Vercel Functions](docs/adr/0005-api-en-vercel-functions.md)
+- **Code in English:** identifiers, test names, logs and error messages. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **UI copy outside the code:** dictionaries live in `apps/web/src/i18n/messages/<locale>/<namespace>.json` and are read with `getMessages()`. `es-MX` ships today; another locale is a new folder with the same keys.
