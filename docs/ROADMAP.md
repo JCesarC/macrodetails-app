@@ -9,7 +9,7 @@
 >
 > **Conventions**
 >
-> - Every item becomes a GitHub issue and a small PR: `type(scope): description` (Conventional Commits). See [CONTRIBUTING.md](../CONTRIBUTING.md).
+> - Every item ships as small PRs whose commits reference its ID (`Refs: WEB-06`), following Conventional Commits. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 > - Area tags: `[API]` `apps/api` · `[WEB]` `apps/web` · `[CONTRACTS]` `packages/contracts` · `[INFRA]` `infra/` + AWS · `[DOCS]` · `[ALL]` cross-cutting.
 > - Priority: **P0** blocks the demo · **P1** required to look professional · **P2** differentiator.
 > - A milestone is closed only when it meets its **Definition of Done (DoD)**.
@@ -32,17 +32,16 @@
 
 ## Proposed timeline
 
-| Milestone                      | Target                    |
-| ------------------------------ | ------------------------- |
-| M0 Foundations                 | ✅ Nov 18                 |
-| M1 Catalog & storefront        | Nov 27                    |
-| M2 Accounts, checkout & orders | Dec 4                     |
-| M3 AI concierge                | Dec 9                     |
-| M4 Quality & documentation     | continuous, closed Dec 10 |
-| M5 Deploy & public demo        | Dec 12                    |
+| Phase                         | Dates     | Milestone items                           |
+| ----------------------------- | --------- | ----------------------------------------- |
+| M0 Foundations                | ✅ Nov 18 | BASE-\*                                   |
+| M1 Catalog & storefront       | ✅ Nov 30 | CAT-\*, WEB-01…07, DOC-01                 |
+| Early deploy (public catalog) | Dec 1–3   | OPS-01, OPS-02, OPS-03, QA-05             |
+| M3 AI concierge               | Dec 4–8   | AI-01, AI-02, AI-03, AI-06, AI-08, WEB-12 |
+| M2 Checkout & orders          | Dec 9–11  | cart, delivery slots, Stripe test mode    |
+| M5 Public demo                | Dec 12    | DEMO-02, DEMO-03                          |
 
-The original target (Dec 1) assumed the full vertical slice in two weeks; M2 and M3 are larger than
-planned, so the public demo moves to mid-December. Cut order if late: AI-05 → AI-04 → WEB-11 → AI-06 reduced to 10 scenarios.
+The API is deployed right after M1 so the demo has a public URL early and infrastructure risk surfaces first; the AI concierge goes before checkout because it is the project's differentiator. Cut order if late: AI-05 → AI-04 → WEB-11 → AI-06 reduced to 10 scenarios.
 
 ---
 
@@ -67,7 +66,7 @@ planned, so the public demo moves to mid-December. Cut order if late: AI-05 → 
 
 **DoD:** locally, a visitor goes home → catalog with filters and search → product detail, and the price updates with the chosen options; the same pricing function is unit-tested in `contracts`; CI green and a Vercel preview builds.
 
-**Status:** API and media infrastructure done; web foundation ready for review (`feat/m1-web-01-storefront-foundation`); pages in progress.
+**Status:** DoD met on Nov 30 (PRs #3–#15). CAT-05 (real photos) and CHORE-02 carry over as P1.
 
 ### Catalog API
 
@@ -75,24 +74,24 @@ planned, so the public demo moves to mid-December. Cut order if late: AI-05 → 
 - [x] **CAT-02** `[API]` Idempotent seed: 6 demo vendors and 42 products validated against the contracts.
 - [x] **CAT-03** `[API]` `storage` port + S3 adapter with pre-signed uploads (no public endpoint until auth exists).
 - [x] **CAT-04** `[INFRA]` Deploy the media stack (private S3 + CloudFront with OAC) in `us-east-2`. _(Smoke-tested: pre-signed upload, CDN read with immutable caching, direct S3 access denied, HTTP→HTTPS redirect, CORS limited to the allowed origins.)_
-- [ ] **CAT-05** `[API]` Real product photos in `seed-assets/` uploaded by the seed. _(Infrastructure ready; waiting for the vendor's photos.)_
-- [ ] **CAT-06** `[CONTRACTS]` **P0** `calculateUnitPrice` and `validateSelections`, shared by web and API, with unit tests.
+- [ ] ⏳ **CAT-05** `[API]` Real product photos in `seed-assets/` uploaded by the seed. _(Seed ready with content-hashed keys; photos being loaded.)_
+- [x] **CAT-06** `[CONTRACTS]` **P0** `calculateUnitPrice` and `validateSelections`, shared by web and API, with unit tests.
 
 ### Storefront
 
 - [x] **WEB-01** `[WEB]` UI foundation: shadcn/ui (Radix), brand theme, header with search, mobile menu, footer.
 - [x] **WEB-02** `[WEB]` Typed and cached API client (`'use cache'`), `formatPrice`, product card, grid and image placeholder.
 - [x] **WEB-03** `[WEB]` Global error boundary with retry; dev script waits for the API before starting Next.
-- [ ] **WEB-04** `[WEB]` **P0** Catalog page: filters (category, occasion, price), sort, pagination and search in the URL; filters in a sheet on mobile; empty state.
-- [ ] **WEB-05** `[WEB]` **P0** Product detail page `/products/[slug]` with metadata for link previews.
-- [ ] **WEB-06** `[WEB]` **P0** Product options form with live price (uses CAT-06).
-- [ ] **WEB-07** `[WEB]` **P0** Home: hero, occasions grid, featured products.
+- [x] **WEB-04** `[WEB]` **P0** Catalog page: filters (category, occasion, price), sort, pagination and search in the URL; filters in a sheet on mobile; empty state.
+- [x] **WEB-05** `[WEB]` **P0** Product detail page `/products/[slug]` with metadata for link previews.
+- [x] **WEB-06** `[WEB]` **P0** Product options form with live price (uses CAT-06).
+- [x] **WEB-07** `[WEB]` **P0** Home: hero, occasions grid, featured products.
 
 ### Conventions
 
-- [ ] ⏳ **CHORE-01** `[ALL]` PR template and `CONTRIBUTING.md` (branches, commits, docs policy).
+- [x] **CHORE-01** `[ALL]` PR template and `CONTRIBUTING.md` (branches, commits, docs policy).
 - [ ] **CHORE-02** `[ALL]` **P1** Remove inline comments; keep JSDoc only where a decorator cannot document the contract.
-- [ ] **DOC-01** `[API]` **P1** OpenAPI with `@nestjs/swagger`: schemas generated from the Zod contracts (`z.toJSONSchema`), Swagger UI at `/api/docs`.
+- [x] **DOC-01** `[API]` **P1** OpenAPI with `@nestjs/swagger`: schemas read from the Zod contracts (Standard Schema), Swagger UI at `/api/docs`.
 
 ---
 
