@@ -1,10 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { createRequire } from 'node:module';
 
-// Resolves the same way from src/ (dev, tests) and from dist/ (production).
-const packageJson = JSON.parse(
-  readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8'),
-) as { version: string };
+const packageJson = createRequire(import.meta.url)('../package.json') as { version: string };
 
 export const APP_INFO = {
   service: 'api',

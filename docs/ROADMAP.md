@@ -1,7 +1,6 @@
 # Roadmap — MacroDetails
 
 > Executable backlog for the portfolio demo and the first commercial MVP.
-> The product vision, business model and long-term phases live in [PRODUCT-PLAN.md](PRODUCT-PLAN.md).
 >
 > **Goal:** a **public, working demo** of an AI gift concierge on top of a curated marketplace of
 > local artisans in Campeche: browse, get recommendations, schedule a delivery and pay (Stripe test
@@ -167,7 +166,7 @@ The API is deployed right after M1 so the demo has a public URL early and infras
 
 ---
 
-## After the demo (P2, see PRODUCT-PLAN)
+## After the demo (P2)
 
 WhatsApp channel and reminders · recipient profiles and occasion calendar · B2B with CFDI invoicing ·
 subscriptions · group gifts · gifts from abroad · extraction of notifications and AI into services ·

@@ -19,7 +19,7 @@
 
 ## Related
 
-<!-- Issues, roadmap items, ADRs, design docs, previous PRs. -->
+<!-- Roadmap items, design docs, previous PRs. -->
 
 - Closes #
 - Roadmap:
@@ -77,7 +77,7 @@ None.
 - [ ] I reviewed my own diff and removed debug code
 - [ ] Commits follow Conventional Commits and each one has a single purpose
 - [ ] Tests added or updated (or the reason they are not needed is explained above)
-- [ ] Documentation updated (README, API docs, ADRs, roadmap)
+- [ ] Documentation updated (README, API docs, roadmap)
 - [ ] No secrets, credentials or personal data in code, history or logs
 - [ ] Breaking changes are documented with migration steps
 - [ ] CI is green

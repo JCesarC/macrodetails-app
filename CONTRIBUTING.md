@@ -65,7 +65,7 @@ Refs: CAT-06
 - **UI copy** never lives in components: it goes in `apps/web/src/i18n/messages/<locale>/<namespace>.json`.
 - **Money** is an integer amount in centavos (`Money`), formatted only at the edge (`formatPrice`).
 - **Validation** at every boundary with the Zod schemas from `@macrodetails/contracts`.
-- **Architecture:** modules talk to each other only through their `index.ts` (ADR 0002). Ports are abstract classes in `domain/`; adapters live in `infrastructure/`.
+- **Architecture:** the API is a modular monolith. Modules talk to each other only through their `index.ts` or domain events, never by reading another module's collections. Ports are abstract classes in `domain/`; adapters live in `infrastructure/`; the domain never imports NestJS, Mongoose or SDKs.
 
 ## Pull requests
 
