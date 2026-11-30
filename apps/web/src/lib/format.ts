@@ -1,5 +1,6 @@
 import type { Money } from '@macrodetails/contracts';
-import { defaultLocale, formatMessage, type Locale } from '@/i18n';
+import { defaultLocale, type Locale } from '@/i18n/config';
+import { formatMessage } from '@/i18n/format';
 
 /** Formats an amount stored in centavos, e.g. { amount: 65000 } -> "$650". */
 export function formatPrice(money: Money, locale: Locale = defaultLocale): string {

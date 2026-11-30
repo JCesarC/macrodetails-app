@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { Product } from '@macrodetails/contracts';
 import { ProductGallery } from '@/components/catalog/product-gallery';
+import { ProductOptionsForm } from '@/components/catalog/options/product-options-form';
 import { ProductOverview } from '@/components/catalog/product-overview';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getMessages } from '@/i18n';
@@ -55,7 +56,14 @@ async function ProductDetail({ params }: Pick<PageProps<'/products/[slug]'>, 'pa
       <ProductBreadcrumb product={product} />
       <div className="grid gap-8 md:grid-cols-2 lg:gap-12">
         <ProductGallery images={product.images} category={product.category} />
-        <ProductOverview product={product} />
+        <div className="flex flex-col gap-6">
+          <ProductOverview product={product} />
+          <ProductOptionsForm
+            options={product.options}
+            basePrice={product.price}
+            labels={getMessages().productDetail.optionsForm}
+          />
+        </div>
       </div>
     </>
   );

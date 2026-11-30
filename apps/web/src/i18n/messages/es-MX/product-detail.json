@@ -8,6 +8,23 @@
   "leadTime": "Tiempo de preparación",
   "allergens": "Alérgenos",
   "noAllergens": "Sin alérgenos declarados",
+  "optionsForm": {
+    "title": "Personaliza tu regalo",
+    "optional": "(opcional)",
+    "choose": "Elige una opción",
+    "priceDelta": "+{price}",
+    "charactersLeft": "Te quedan {count} caracteres",
+    "charactersOver": "Te pasaste por {count} caracteres",
+    "total": "Total",
+    "addToCart": "Agregar al carrito",
+    "cartComingSoon": "¡Listo! El carrito llega muy pronto; mientras tanto puedes seguir explorando.",
+    "issues": {
+      "required": "Este campo es obligatorio.",
+      "invalid-choice": "Elige una de las opciones.",
+      "too-long": "Escribe máximo {max} caracteres.",
+      "unknown-option": "Esta opción ya no está disponible."
+    }
+  },
   "notFound": {
     "title": "No encontramos este regalo",
     "description": "Puede que el proveedor lo haya retirado o que el enlace esté incompleto.",
