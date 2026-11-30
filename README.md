@@ -78,3 +78,4 @@ Para usar MongoDB Atlas en lugar del contenedor local solo cambia `MONGODB_URI` 
 - [0002 · Monolito modular con arquitectura hexagonal por módulo](docs/adr/0002-monolito-modular-hexagonal.md)
 - [0003 · NestJS para la API](docs/adr/0003-nestjs.md)
 - [0004 · Estructura de cuentas y región de AWS](docs/adr/0004-cuentas-y-region-aws.md)
+- [0005 · API en Vercel Functions](docs/adr/0005-api-en-vercel-functions.md)
