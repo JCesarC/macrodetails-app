@@ -19,6 +19,21 @@ describe('validateEnv', () => {
     expect(env.MEDIA_BASE_URL).toBeUndefined();
   });
 
+  it.each([
+    'mongodb+srv://user:secret@cluster0.example.mongodb.net',
+    'mongodb+srv://user:secret@cluster0.example.mongodb.net/',
+    'mongodb+srv://user:secret@cluster0.example.mongodb.net/?retryWrites=true&w=majority',
+  ])('rejects a MongoDB URI without a database name: %s', (uri) => {
+    expect(() => validateEnv({ MONGODB_URI: uri })).toThrow(/database name/);
+  });
+
+  it('accepts a MongoDB URI with a database name and options', () => {
+    const uri =
+      'mongodb+srv://user:secret@cluster0.example.mongodb.net/macrodetails?retryWrites=true';
+
+    expect(validateEnv({ MONGODB_URI: uri }).MONGODB_URI).toBe(uri);
+  });
+
   it('names the missing variable in the error', () => {
     expect(() => validateEnv({})).toThrow(/MONGODB_URI/);
   });
