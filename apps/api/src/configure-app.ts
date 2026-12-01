@@ -1,14 +1,13 @@
 import { INestApplication, StandardSchemaValidationPipe, VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createRequire } from 'node:module';
-import type { HelmetOptions } from 'helmet';
+import helmetMiddleware, { type HelmetOptions } from 'helmet';
 import type { Env } from './config/env.js';
 import { setupOpenApi } from './openapi/setup-openapi.js';
 
 type Middleware = (request: IncomingMessage, response: ServerResponse, next: () => void) => void;
 
-const helmet = createRequire(import.meta.url)('helmet') as (options?: HelmetOptions) => Middleware;
+const helmet = helmetMiddleware as unknown as (options?: HelmetOptions) => Middleware;
 
 /**
  * HTTP setup shared by main.ts and the e2e tests,
