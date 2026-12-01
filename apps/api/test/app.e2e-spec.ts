@@ -24,4 +24,11 @@ describe('Health (e2e)', () => {
     expect(health.status).toBe('ok');
     expect(health.checks.mongo).toBe('up');
   });
+
+  it('sends the security headers set by helmet', async () => {
+    const response = await request(app.getHttpServer()).get('/api/v1/health');
+
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['content-security-policy']).toBeDefined();
+  });
 });
