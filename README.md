@@ -6,17 +6,17 @@
 
 ## Status
 
-**🚧 Live demo: coming soon, targeted for December 12, 2026.** Active development; follow the progress in the [roadmap](docs/ROADMAP.md).
+**🌐 The public catalog is live at [macrodetails-app.vercel.app](https://macrodetails-app.vercel.app)** ([API docs](https://macrodetails-app-fd18.vercel.app/api/docs)). The full demo, with the AI concierge and checkout, is targeted for December 12, 2026. Active development; follow the progress in the [roadmap](docs/ROADMAP.md).
 
-| Stage                                                                       | Status         |
-| --------------------------------------------------------------------------- | -------------- |
-| Planning and architecture: product scope, modular monolith, AWS foundations | ✅ Done        |
-| Rebuild of the legacy apps into a typed monorepo with CI                    | ✅ Done        |
-| Catalog and storefront: browse, filters, search, product detail, live price | ✅ Done        |
-| Public deployment of the web and the API                                    | 🔄 In progress |
-| AI gift concierge: hybrid search, tool-using agent, evals                   | ⏳ Next        |
-| Checkout and orders: delivery slots, Stripe test mode                       | ⏳ Planned     |
-| Public demo with walkthrough video                                          | ⏳ Dec 12      |
+| Stage                                                                       | Status     |
+| --------------------------------------------------------------------------- | ---------- |
+| Planning and architecture: product scope, modular monolith, AWS foundations | ✅ Done    |
+| Rebuild of the legacy apps into a typed monorepo with CI                    | ✅ Done    |
+| Catalog and storefront: browse, filters, search, product detail, live price | ✅ Done    |
+| Public deployment of the web and the API                                    | ✅ Done    |
+| AI gift concierge: hybrid search, tool-using agent, evals                   | 🔄 Next    |
+| Checkout and orders: delivery slots, Stripe test mode                       | ⏳ Planned |
+| Public demo with walkthrough video                                          | ⏳ Dec 12  |
 
 ## What it is
 

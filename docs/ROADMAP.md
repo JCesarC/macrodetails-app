@@ -35,7 +35,7 @@
 | ----------------------------- | --------- | ----------------------------------------- |
 | M0 Foundations                | ✅ Nov 18 | BASE-\*                                   |
 | M1 Catalog & storefront       | ✅ Nov 30 | CAT-\*, WEB-01…07, DOC-01                 |
-| Early deploy (public catalog) | Dec 1–3   | OPS-01, OPS-02, OPS-03, QA-05             |
+| Early deploy (public catalog) | ✅ Dec 1  | OPS-01, OPS-02, OPS-03                    |
 | M3 AI concierge               | Dec 4–8   | AI-01, AI-02, AI-03, AI-06, AI-08, WEB-12 |
 | M2 Checkout & orders          | Dec 9–11  | cart, delivery slots, Stripe test mode    |
 | M5 Public demo                | Dec 12    | DEMO-02, DEMO-03                          |
@@ -147,7 +147,7 @@ The API is deployed right after M1 so the demo has a public URL early and infras
 - [ ] **QA-02** `[API]` **P1** Coverage thresholds for `domain/` and `application/`.
 - [ ] **QA-03** `[ALL]` **P1** commitlint + Husky + lint-staged.
 - [ ] **QA-04** `[ALL]` **P2** Renovate/Dependabot and CodeQL.
-- [ ] **QA-05** `[API]` **P1** Multi-stage Dockerfile for the API.
+- [ ] **QA-05** `[API]` **P1** Multi-stage Dockerfile for the API. _(Ready in PR #16, kept open on purpose: the API runs on Vercel, so an image build on every merge is not needed until it moves to AWS.)_
 
 ---
 
@@ -155,9 +155,11 @@ The API is deployed right after M1 so the demo has a public URL early and infras
 
 **DoD:** a recruiter opens a public URL, enters with a demo account, completes a test purchase and understands the project from the README alone.
 
-- [ ] **OPS-01** `[INFRA]` **P0** MongoDB Atlas M0 on AWS `us-east-2`, network access and Vector Search index.
-- [ ] **OPS-02** `[INFRA]` **P0** API on AWS with CDK (ECS Fargate behind a load balancer, or Lambda after a cost comparison); secrets in Secrets Manager.
-- [ ] **OPS-03** `[INFRA]` **P0** Vercel production and preview environments with `API_URL`.
+**Status:** early deploy done on Dec 1 (PRs #19–#23): the public catalog runs in production on Vercel against MongoDB Atlas. The Vector Search index moves with AI-02.
+
+- [x] **OPS-01** `[INFRA]` **P0** MongoDB Atlas cluster with network access; the API connects in production. _(Vector Search index pending, created with AI-02.)_
+- [x] **OPS-02** `[INFRA]` **P0** API on Vercel Functions (NestJS preset, region `cle1`) with secrets in Vercel environment variables (ADR 0005). The QA-05 image keeps a move to AWS Lambda or ECS Fargate open.
+- [x] **OPS-03** `[INFRA]` **P0** Vercel production and preview environments for the web with `API_URL`.
 - [ ] **OPS-04** `[INFRA]` **P0** Stripe test webhook pointing to the deployed API.
 - [ ] **DEMO-01** `[API]` **P1** Demo data reset on a schedule.
 - [ ] **DEMO-02** `[DOCS]` **P0** Final README: architecture diagram, badges, GIF, decisions, lessons learned.
