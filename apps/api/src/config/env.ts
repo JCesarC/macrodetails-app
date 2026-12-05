@@ -23,6 +23,14 @@ export const EnvSchema = z.object({
   /** Media bucket and the CDN in front of it. Optional: without them storage is disabled. */
   MEDIA_BUCKET: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
   MEDIA_BASE_URL: z.preprocess(emptyAsUndefined, z.url().optional()),
+  /** `fake` embeds offline and deterministically, for tests and CI. */
+  EMBEDDINGS_PROVIDER: z.enum(['voyage', 'fake']).default('voyage'),
+  /** Voyage model API key created in Atlas. Optional: without it embeddings are disabled. */
+  VOYAGE_API_KEY: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
+  VOYAGE_BASE_URL: z.url().default('https://ai.mongodb.com/v1'),
+  EMBEDDING_MODEL: z.string().min(1).default('voyage-4'),
+  /** Must match `numDimensions` of the vector search index. */
+  EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(1024),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
