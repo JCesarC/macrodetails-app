@@ -17,9 +17,10 @@ describe('Product embeddings (e2e)', () => {
   beforeAll(async () => {
     app = await createTestApp();
     const connection = app.get<Connection>(getConnectionToken());
+    products = connection.collection('products') as unknown as Collection;
+    await dropSearchIndexes(products);
     await connection.dropDatabase();
     await connection.syncIndexes();
-    products = connection.collection('products') as unknown as Collection;
     embedProducts = app.get(EmbedProductsUseCase);
 
     const { insertedId: vendorId } = await connection.collection('vendors').insertOne({
@@ -103,25 +104,28 @@ describe('Product embeddings (e2e)', () => {
     'finds products by meaning through the vector index',
     async () => {
       const [queryVector] = await app.get(EmbeddingProvider).embed(['rosas rojas'], 'query');
-      await waitUntilQueryable(products, 'product_vector');
 
-      const results = await products
-        .aggregate<{ slug: string }>([
-          {
-            $vectorSearch: {
-              index: 'product_vector',
-              path: 'embedding',
-              queryVector,
-              numCandidates: 10,
-              limit: 2,
-              filter: { active: true },
+      const slugs = await eventually(async () => {
+        const results = await products
+          .aggregate<{ slug: string }>([
+            {
+              $vectorSearch: {
+                index: 'product_vector',
+                path: 'embedding',
+                queryVector,
+                numCandidates: 10,
+                limit: 2,
+                filter: { active: true },
+              },
             },
-          },
-          { $project: { slug: 1 } },
-        ])
-        .toArray();
+            { $project: { slug: 1 } },
+          ])
+          .toArray()
+          .catch(() => []);
+        return results.length === 2 ? results.map((r) => r.slug) : undefined;
+      });
 
-      expect(results.map((r) => r.slug)[0]).toBe('ramo-rosas');
+      expect(slugs[0]).toBe('ramo-rosas');
     },
     INDEX_READY_TIMEOUT_MS,
   );
@@ -137,14 +141,36 @@ describe('Product embeddings (e2e)', () => {
   });
 });
 
-async function waitUntilQueryable(collection: Collection, name: string): Promise<void> {
+/**
+ * dropDatabase does not remove search indexes right away: Atlas drops them
+ * asynchronously and keeps listing them meanwhile. Dropping them first,
+ * and waiting until they are gone, gives every run a clean start.
+ */
+async function dropSearchIndexes(collection: Collection): Promise<void> {
+  const list = async () =>
+    (await collection
+      .listSearchIndexes()
+      .toArray()
+      .catch(() => [])) as { name: string }[];
+  for (const { name } of await list()) await collection.dropSearchIndex(name);
+
+  const deadline = Date.now() + 30_000;
+  while ((await list()).length > 0) {
+    if (Date.now() > deadline) throw new Error('Search indexes were not dropped in time');
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
+
+/**
+ * Atlas Search indexes documents asynchronously: a write shows up in
+ * $vectorSearch a few seconds later. Retries until `attempt` returns a value.
+ */
+async function eventually<T>(attempt: () => Promise<T | undefined>): Promise<T> {
   const deadline = Date.now() + INDEX_READY_TIMEOUT_MS - 5_000;
   while (Date.now() < deadline) {
-    const [index] = (await collection.listSearchIndexes(name).toArray()) as {
-      queryable?: boolean;
-    }[];
-    if (index?.queryable) return;
+    const value = await attempt();
+    if (value !== undefined) return value;
     await new Promise((resolve) => setTimeout(resolve, 1_000));
   }
-  throw new Error(`Search index "${name}" did not become queryable in time`);
+  throw new Error('The vector index did not return the products in time');
 }
