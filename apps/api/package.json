@@ -11,6 +11,7 @@
     "dev": "nest start --watch",
     "lint": "oxlint --type-aware src/ test/",
     "seed": "nest build && node dist/seed/seed.js",
+    "embed": "nest build && node dist/commands/embed-products.js",
     "start": "nest start",
     "start:debug": "nest start --debug --watch",
     "start:dev": "nest start --watch",

@@ -5,6 +5,9 @@ import { NestFactory } from '@nestjs/core';
 import { getModelToken } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { AppModule } from '../app.module.js';
+import { logReport } from '../commands/embed-products.js';
+import { EmbedProductsUseCase } from '../modules/catalog/index.js';
+import { EmbeddingsNotConfiguredError } from '../modules/embeddings/index.js';
 import {
   PRODUCT_MODEL,
   type ProductDocument,
@@ -32,6 +35,7 @@ const CONTENT_TYPES: Record<string, string> = {
  * Idempotent demo seed: upserts vendors and products by slug.
  * Photos placed in seed-assets/products/<product-slug>/ are uploaded to the
  * media bucket when storage is configured; otherwise existing images are kept.
+ * Products whose text changed are embedded again when embeddings are configured.
  */
 async function main() {
   const logger = new Logger('Seed');
@@ -80,8 +84,19 @@ async function main() {
     }
     await productModel.syncIndexes();
     logger.log(`Products upserted: ${products.length} (${withPhotos} with new photos)`);
+
+    await embedProducts(app.get(EmbedProductsUseCase, { strict: false }), logger);
   } finally {
     await app.close();
+  }
+}
+
+async function embedProducts(useCase: EmbedProductsUseCase, logger: Logger): Promise<void> {
+  try {
+    logReport(logger, await useCase.execute());
+  } catch (error) {
+    if (!(error instanceof EmbeddingsNotConfiguredError)) throw error;
+    logger.warn(`Skipping embeddings: ${error.message}`);
   }
 }
 
