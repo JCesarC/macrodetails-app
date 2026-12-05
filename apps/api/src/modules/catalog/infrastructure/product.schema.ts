@@ -27,6 +27,11 @@ export const ProductSchema = new Schema(
     allergens: { type: [String], enum: ALLERGENS, default: [] },
     leadTimeHours: { type: Number, required: true, min: 0 },
     active: { type: Boolean, default: true },
+    embedding: { type: [Number], select: false, default: undefined },
+    embeddingMeta: {
+      type: new Schema({ fingerprint: String, model: String, embeddedAt: Date }, { _id: false }),
+      default: undefined,
+    },
   },
   { timestamps: true, collection: 'products' },
 );

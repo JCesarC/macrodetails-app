@@ -1,0 +1,28 @@
+export const PRODUCT_VECTOR_INDEX = 'product_vector';
+
+export interface VectorIndexField {
+  type: 'vector' | 'filter';
+  path: string;
+  numDimensions?: number;
+  similarity?: 'cosine' | 'euclidean' | 'dotProduct';
+}
+
+/**
+ * Atlas Vector Search index over `products.embedding`. Cosine similarity
+ * compares direction only, which is what Voyage embeddings are trained for.
+ * Filter fields let `$vectorSearch` pre-filter by the same criteria the
+ * catalog already uses (active, category, occasion, price, vendor) before
+ * ranking by meaning.
+ */
+export function productVectorIndexDefinition(dimensions: number): { fields: VectorIndexField[] } {
+  return {
+    fields: [
+      { type: 'vector', path: 'embedding', numDimensions: dimensions, similarity: 'cosine' },
+      { type: 'filter', path: 'active' },
+      { type: 'filter', path: 'category' },
+      { type: 'filter', path: 'occasions' },
+      { type: 'filter', path: 'price.amount' },
+      { type: 'filter', path: 'vendorId' },
+    ],
+  };
+}
