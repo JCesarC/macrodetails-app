@@ -19,6 +19,24 @@ describe('validateEnv', () => {
     expect(env.MEDIA_BASE_URL).toBeUndefined();
   });
 
+  it('defaults to Voyage embeddings through Atlas, disabled until a key is set', () => {
+    const env = validateEnv({ ...base, VOYAGE_API_KEY: '' });
+
+    expect(env).toMatchObject({
+      EMBEDDINGS_PROVIDER: 'voyage',
+      VOYAGE_BASE_URL: 'https://ai.mongodb.com/v1',
+      EMBEDDING_MODEL: 'voyage-4',
+      EMBEDDING_DIMENSIONS: 1024,
+    });
+    expect(env.VOYAGE_API_KEY).toBeUndefined();
+  });
+
+  it('rejects an unknown embeddings provider', () => {
+    expect(() => validateEnv({ ...base, EMBEDDINGS_PROVIDER: 'openai' })).toThrow(
+      /EMBEDDINGS_PROVIDER/,
+    );
+  });
+
   it.each([
     'mongodb+srv://user:secret@cluster0.example.mongodb.net',
     'mongodb+srv://user:secret@cluster0.example.mongodb.net/',

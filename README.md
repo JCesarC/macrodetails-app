@@ -68,19 +68,22 @@ pnpm dev                                 # web on :3000, API on :4000
 
 To use MongoDB Atlas instead of the local container, change `MONGODB_URI` in `apps/api/.env`.
 
+With `VOYAGE_API_KEY` set in `apps/api/.env`, the seed also embeds the products for semantic search; without it the seed skips that step. Run `pnpm --filter @macrodetails/api embed` to embed again after changing products.
+
 ## Scripts
 
-| Command                                        | What it does                                        |
-| ---------------------------------------------- | --------------------------------------------------- |
-| `pnpm dev`                                     | Runs every app in development mode                  |
-| `pnpm build`                                   | Builds packages and apps                            |
-| `pnpm lint` / `pnpm typecheck`                 | Lint and type checks across the monorepo            |
-| `pnpm test`                                    | Unit tests                                          |
-| `pnpm test:e2e`                                | API e2e tests (requires `pnpm infra:up`)            |
-| `pnpm format`                                  | Formats with Prettier                               |
-| `pnpm --filter @macrodetails/api seed`         | Loads demo vendors and products (idempotent)        |
-| `pnpm --filter @macrodetails/infra synth`      | Generates the CloudFormation templates              |
-| `pnpm --filter @macrodetails/infra cdk:deploy` | Deploys the infrastructure (requires `AWS_PROFILE`) |
+| Command                                        | What it does                                         |
+| ---------------------------------------------- | ---------------------------------------------------- |
+| `pnpm dev`                                     | Runs every app in development mode                   |
+| `pnpm build`                                   | Builds packages and apps                             |
+| `pnpm lint` / `pnpm typecheck`                 | Lint and type checks across the monorepo             |
+| `pnpm test`                                    | Unit tests                                           |
+| `pnpm test:e2e`                                | API e2e tests (requires `pnpm infra:up`)             |
+| `pnpm format`                                  | Formats with Prettier                                |
+| `pnpm --filter @macrodetails/api seed`         | Loads demo vendors and products (idempotent)         |
+| `pnpm --filter @macrodetails/api embed`        | Embeds changed products and creates the vector index |
+| `pnpm --filter @macrodetails/infra synth`      | Generates the CloudFormation templates               |
+| `pnpm --filter @macrodetails/infra cdk:deploy` | Deploys the infrastructure (requires `AWS_PROFILE`)  |
 
 ## Conventions
 
