@@ -10,5 +10,17 @@ export type SearchFilter = Record<string, unknown>;
  * must be a filter field of the vector index.
  */
 export function searchFilter(filters: SearchFilters): SearchFilter {
-  throw new Error('AI-02 exercise 3: implement searchFilter (see the Notion guide)');
+  const filter: SearchFilter = { active: { $eq: true } };
+
+  if (filters.category) filter.category = { $eq: filters.category };
+  if (filters.occasion) filter.occasions = { $eq: filters.occasion };
+  if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+    filter['price.amount'] = {
+      ...(filters.minPrice !== undefined && { $gte: filters.minPrice }),
+      ...(filters.maxPrice !== undefined && { $lte: filters.maxPrice }),
+    };
+  }
+  if (filters.excludeAllergens?.length) filter.allergens = { $nin: filters.excludeAllergens };
+
+  return filter;
 }
