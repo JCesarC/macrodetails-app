@@ -12,7 +12,8 @@ export interface VectorIndexField {
  * compares direction only, which is what Voyage embeddings are trained for.
  * Filter fields let `$vectorSearch` pre-filter by the same criteria the
  * catalog already uses (active, category, occasion, price, vendor) before
- * ranking by meaning.
+ * ranking by meaning. Allergens are a filter too: embeddings do not
+ * understand negation, so "sin gluten" must be an exact exclusion.
  */
 export function productVectorIndexDefinition(dimensions: number): { fields: VectorIndexField[] } {
   return {
@@ -23,6 +24,7 @@ export function productVectorIndexDefinition(dimensions: number): { fields: Vect
       { type: 'filter', path: 'occasions' },
       { type: 'filter', path: 'price.amount' },
       { type: 'filter', path: 'vendorId' },
+      { type: 'filter', path: 'allergens' },
     ],
   };
 }
