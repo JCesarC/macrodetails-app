@@ -34,6 +34,7 @@ describe('OpenAPI document (e2e)', () => {
     expect(Object.keys(document.paths).sort()).toEqual([
       '/api/v1/health',
       '/api/v1/products',
+      '/api/v1/products/search',
       '/api/v1/products/{slug}',
       '/api/v1/vendors',
       '/api/v1/vendors/{slug}',

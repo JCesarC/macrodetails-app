@@ -10,7 +10,7 @@ import type {
 import { ProductRepository } from '../domain/product.repository.js';
 import { PRODUCT_MODEL, type ProductDocument } from './product.schema.js';
 
-type ProductRow = ProductDocument & { _id: Types.ObjectId; createdAt: Date };
+export type ProductRow = ProductDocument & { _id: Types.ObjectId; createdAt: Date };
 
 @Injectable()
 export class MongoProductRepository extends ProductRepository {
@@ -74,7 +74,7 @@ function sortFor(
   }
 }
 
-function toRecord(row: ProductRow): ProductRecord {
+export function toRecord(row: ProductRow): ProductRecord {
   return {
     id: row._id.toString(),
     slug: row.slug,
