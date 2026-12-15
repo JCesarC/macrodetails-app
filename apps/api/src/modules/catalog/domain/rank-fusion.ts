@@ -18,5 +18,16 @@ export function reciprocalRankFusion<T>(
   keyOf: (item: T) => string,
   k = RRF_K,
 ): T[] {
-  throw new Error('AI-02 exercise 2: implement reciprocalRankFusion (see the Notion guide)');
+  const fused = new Map<string, { item: T; score: number }>();
+
+  for (const ranking of rankings) {
+    ranking.forEach((item, index) => {
+      const key = keyOf(item);
+      const entry = fused.get(key) ?? { item, score: 0 };
+      entry.score += 1 / (k + index + 1);
+      fused.set(key, entry);
+    });
+  }
+
+  return [...fused.values()].sort((a, b) => b.score - a.score).map((entry) => entry.item);
 }
