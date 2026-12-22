@@ -31,6 +31,6 @@ import { ProductsController } from './presentation/products.controller.js';
     { provide: ProductEmbeddingStore, useClass: MongoProductEmbeddingStore },
     { provide: ProductRanking, useClass: MongoProductRanking },
   ],
-  exports: [EmbedProductsUseCase, SearchProductsUseCase],
+  exports: [EmbedProductsUseCase, GetProductUseCase, SearchProductsUseCase],
 })
 export class CatalogModule {}

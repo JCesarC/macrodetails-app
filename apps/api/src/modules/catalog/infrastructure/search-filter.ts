@@ -21,6 +21,9 @@ export function searchFilter(filters: SearchFilters): SearchFilter {
     };
   }
   if (filters.excludeAllergens?.length) filter.allergens = { $nin: filters.excludeAllergens };
+  if (filters.maxLeadTimeHours !== undefined) {
+    filter.leadTimeHours = { $lte: filters.maxLeadTimeHours };
+  }
 
   return filter;
 }

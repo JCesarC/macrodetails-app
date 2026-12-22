@@ -27,6 +27,11 @@ describe('searchFilter', () => {
     });
   });
 
+  it('keeps only products ready in time, zero hours included', () => {
+    expect(searchFilter({ maxLeadTimeHours: 28 }).leadTimeHours).toEqual({ $lte: 28 });
+    expect(searchFilter({ maxLeadTimeHours: 0 }).leadTimeHours).toEqual({ $lte: 0 });
+  });
+
   it('ignores an empty allergen list', () => {
     expect(searchFilter({ excludeAllergens: [] })).not.toHaveProperty('allergens');
   });
