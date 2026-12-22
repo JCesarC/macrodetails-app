@@ -3,7 +3,7 @@ import { getConnectionToken } from '@nestjs/mongoose';
 import type { Collection, Connection } from 'mongoose';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { EmbedProductsUseCase } from '../src/modules/catalog/index.js';
+import { EmbedProductsUseCase, SearchProductsUseCase } from '../src/modules/catalog/index.js';
 import { ProductRanking } from '../src/modules/catalog/domain/product-ranking.js';
 import { EmbeddingProvider } from '../src/modules/embeddings/index.js';
 import { createTestApp } from './support/create-test-app.js';
@@ -79,6 +79,7 @@ describe('Product hybrid search (e2e)', () => {
         tags: ['chocolate', 'postre'],
         allergens: ['gluten', 'dairy', 'eggs'],
         price: price(80000),
+        leadTimeHours: 48,
       },
       {
         ...base,
@@ -124,6 +125,16 @@ describe('Product hybrid search (e2e)', () => {
     const body = await search({ q: 'chocolate', category: 'desserts', maxPrice: '50000' });
 
     expect(body.items.map((item) => item.slug)).toEqual(['brownies-chocolate']);
+  });
+
+  it('leaves out of both rankings what is not ready in time', async () => {
+    const found = await app
+      .get(SearchProductsUseCase)
+      .findProducts({ q: 'chocolate', maxLeadTimeHours: 24, limit: 10 });
+
+    expect(found.mode).toBe('hybrid');
+    expect(found.products.map((product) => product.slug)).not.toContain('pastel-chocolate');
+    expect(found.products.map((product) => product.slug)).toContain('brownies-chocolate');
   });
 
   it('rejects a search without a query', async () => {
