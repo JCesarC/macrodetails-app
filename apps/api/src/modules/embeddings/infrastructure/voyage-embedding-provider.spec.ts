@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EmbeddingRequestError } from '../domain/embedding-provider.js';
+import { RETRY_POLICIES } from './retry-policy.js';
 import { VoyageEmbeddingProvider } from './voyage-embedding-provider.js';
 
 const DIMENSIONS = 3;
@@ -19,6 +20,12 @@ function providerWith(fetch: ReturnType<typeof vi.fn>, sleep = vi.fn(async () =>
     sleep,
   });
   return { provider, sleep };
+}
+
+function stalledFetch(_url: string, init: RequestInit) {
+  return new Promise<Response>((_resolve, reject) => {
+    init.signal?.addEventListener('abort', () => reject(init.signal?.reason as Error));
+  });
 }
 
 function sentBody(fetch: ReturnType<typeof vi.fn>, call = 0) {
@@ -119,5 +126,42 @@ describe('VoyageEmbeddingProvider', () => {
     const { provider } = providerWith(fetch);
 
     await expect(provider.embed(['a'], 'document')).rejects.toThrow(/2 dimensions, expected 3/);
+  });
+
+  it('asks only once for a query, even when the API says when to retry', async () => {
+    const fetch = vi.fn(
+      async () => new Response('slow down', { status: 429, headers: { 'retry-after': '20' } }),
+    );
+    const { provider, sleep } = providerWith(fetch);
+
+    await expect(provider.embed(['a'], 'query')).rejects.toThrow(/failed with 429/);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
+  });
+
+  it('stops waiting for a query that the API does not answer', async () => {
+    const provider = new VoyageEmbeddingProvider({
+      apiKey: 'test-key',
+      baseUrl: 'https://ai.example.com/v1/',
+      model: 'voyage-4',
+      dimensions: DIMENSIONS,
+      fetch: stalledFetch as unknown as typeof globalThis.fetch,
+      retryPolicies: { ...RETRY_POLICIES, query: { ...RETRY_POLICIES.query, timeoutMs: 20 } },
+    });
+
+    const error = await provider.embed(['a'], 'query').catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(EmbeddingRequestError);
+    expect((error as Error).message).toBe('Voyage did not answer within 20 ms');
+  });
+
+  it('puts no time limit on documents', async () => {
+    const fetch = vi.fn(async () => okResponse([[1, 0, 0]]));
+    const { provider } = providerWith(fetch);
+
+    await provider.embed(['a'], 'document');
+
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.signal).toBeUndefined();
   });
 });
