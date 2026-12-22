@@ -37,5 +37,7 @@ export interface FailedAttempt {
  * wait requested by the server wins over the exponential backoff.
  */
 export function nextRetryDelayMs(policy: RetryPolicy, failed: FailedAttempt): number | undefined {
-  throw new Error('AI-02 exercise: implement nextRetryDelayMs (see the Notion guide)');
+  const retryable = failed.status === 429 || failed.status >= 500;
+  if (!retryable || failed.attempt >= policy.maxAttempts) return undefined;
+  return failed.retryAfterMs ?? policy.baseDelayMs * 2 ** (failed.attempt - 1);
 }
