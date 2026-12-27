@@ -37,5 +37,37 @@ export function groundReply(
   seen: ReadonlyMap<string, Product>,
   limits: GiftLimits,
 ): GroundingResult {
-  throw new Error('AI-03 exercise 3: implement groundReply (see the guide)');
+  const result: GroundingResult = { accepted: [], rejected: [] };
+  const reviewed = new Set<string>();
+
+  for (const { slug, reason } of draft) {
+    if (reviewed.has(slug)) continue;
+    reviewed.add(slug);
+
+    const product = seen.get(slug);
+    if (!product) {
+      result.rejected.push({ slug, violations: ['unknown-product'] });
+      continue;
+    }
+
+    const violations = violationsOf(product, limits);
+    if (violations.length > 0) result.rejected.push({ slug, violations });
+    else result.accepted.push({ product, reason });
+  }
+
+  return result;
+}
+
+function violationsOf(product: Product, limits: GiftLimits): Violation[] {
+  const { maxPrice, excludeAllergens, maxLeadTimeHours } = limits;
+  const violations: Violation[] = [];
+
+  if (maxPrice !== undefined && product.price.amount > maxPrice) violations.push('over-budget');
+  if (product.allergens.some((allergen) => excludeAllergens.includes(allergen))) {
+    violations.push('contains-allergen');
+  }
+  if (maxLeadTimeHours !== undefined && product.leadTimeHours > maxLeadTimeHours) {
+    violations.push('too-late');
+  }
+  return violations;
 }
