@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { product } from '../../../../../test/support/product-fixture.js';
 import type { GetProductUseCase, SearchProductsUseCase } from '../../../catalog/index.js';
 import type { TurnContext } from './concierge-tool.js';
-import { ConciergeToolbox } from './concierge-toolbox.js';
+import { ConciergeToolbox, MAX_TOOL_CALLS_PER_TURN } from './concierge-toolbox.js';
 
 const roses = product('ramo-rosas', {
   price: { amount: 65050, currency: 'MXN' },
@@ -151,5 +151,19 @@ describe('check_availability', () => {
     await run('check_availability', { slugs: ['ramo-rosas'], deliveryDate: '2026-12-22' });
 
     expect(getProduct).not.toHaveBeenCalled();
+  });
+});
+
+describe('tool call limit', () => {
+  it('stops running tools once a turn has asked for too many', async () => {
+    const toolbox = new ConciergeToolbox(
+      { findProducts } as unknown as SearchProductsUseCase,
+      { execute: getProduct } as unknown as GetProductUseCase,
+    );
+    const search = toolbox.handlersFor(turn, onActivity).get('search_catalog')!;
+    for (let call = 0; call < MAX_TOOL_CALLS_PER_TURN; call++) await search(noFilters);
+
+    await expect(search(noFilters)).rejects.toThrow(/Too many tool calls/);
+    expect(findProducts).toHaveBeenCalledTimes(MAX_TOOL_CALLS_PER_TURN);
   });
 });

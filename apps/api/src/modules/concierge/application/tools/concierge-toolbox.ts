@@ -8,6 +8,9 @@ import { ToolInputError, type ConciergeTool, type TurnContext } from './concierg
 import { getProductTool } from './get-product.tool.js';
 import { searchCatalogTool } from './search-catalog.tool.js';
 
+/** A turn needs a few searches. Past this, a model that was talked into looping stops spending. */
+export const MAX_TOOL_CALLS_PER_TURN = 10;
+
 /** The read-only tools of the concierge, bound to one turn at a time. */
 @Injectable()
 export class ConciergeToolbox {
@@ -27,10 +30,15 @@ export class ConciergeToolbox {
   }
 
   handlersFor(turn: TurnContext, onActivity: (activity: ConciergeActivity) => void): ToolHandlers {
+    let calls = 0;
+
     return new Map(
       this.tools.map((tool): [string, ToolHandler] => [
         tool.name,
         async (input) => {
+          if (++calls > MAX_TOOL_CALLS_PER_TURN) {
+            throw new ToolInputError('Too many tool calls. Reply with what you already have.');
+          }
           onActivity(tool.activity);
           return JSON.stringify(await this.run(tool, input, turn));
         },

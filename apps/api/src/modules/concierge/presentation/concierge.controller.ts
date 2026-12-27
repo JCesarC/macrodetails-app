@@ -14,6 +14,7 @@ import {
   ApiOperation,
   ApiProduces,
   ApiServiceUnavailableResponse,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import {
   ConciergeEventSchema,
@@ -25,9 +26,10 @@ import { Observable } from 'rxjs';
 import { RunConciergeTurnUseCase } from '../application/run-concierge-turn.use-case.js';
 import { ConciergeTurnError } from '../domain/concierge-turn-error.js';
 import { ConciergeEnabledGuard } from './concierge-enabled.guard.js';
+import { ConciergeRateLimitGuard } from './concierge-rate-limit.guard.js';
 
 @Controller('concierge')
-@UseGuards(ConciergeEnabledGuard)
+@UseGuards(ConciergeEnabledGuard, ConciergeRateLimitGuard)
 export class ConciergeController {
   constructor(private readonly runTurn: RunConciergeTurnUseCase) {}
 
@@ -38,7 +40,8 @@ export class ConciergeController {
     description:
       'Send the whole conversation, oldest message first. The answer is a stream of server-sent ' +
       'events: any number of `step` events while the agent works, then exactly one `reply` or ' +
-      '`error`. Every recommended product exists and respects the limits in `understood`.',
+      '`error`. Every recommended product exists and respects the limits in `understood`. ' +
+      'An `error` with code `daily-limit` means that the budget of the day is spent.',
   })
   @ApiProduces('text/event-stream')
   @ApiOkResponse({
@@ -46,6 +49,9 @@ export class ConciergeController {
     standardSchema: ConciergeEventSchema,
   })
   @ApiBadRequestResponse({ description: 'The conversation is empty, too long or malformed' })
+  @ApiTooManyRequestsResponse({
+    description: 'Too many messages from this address: wait the seconds in `Retry-After`',
+  })
   @ApiServiceUnavailableResponse({ description: 'The concierge is turned off' })
   ask(
     @Body({ schema: ConciergeRequestSchema }) request: ConciergeRequest,

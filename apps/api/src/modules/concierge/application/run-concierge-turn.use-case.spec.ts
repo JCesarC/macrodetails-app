@@ -6,6 +6,8 @@ import { ScriptedLanguageModel } from '../../../../test/support/scripted-languag
 import type { GetProductUseCase, SearchProductsUseCase } from '../../catalog/index.js';
 import type { ModelStep } from '../domain/language-model.js';
 import type { ReplyDraft } from '../domain/reply-draft.js';
+import { InMemoryUsageCounters } from '../../../../test/support/in-memory-usage-counters.js';
+import { DailyBudget } from './daily-budget.js';
 import { RunConciergeTurnUseCase, type TurnOptions } from './run-concierge-turn.use-case.js';
 import { ConciergeToolbox } from './tools/concierge-toolbox.js';
 
@@ -54,7 +56,7 @@ const recommend = (
 
 type Steps = ConstructorParameters<typeof ScriptedLanguageModel>[0];
 
-function setup(steps: Steps, products: Product[] = [brownies, truffles]) {
+function setup(steps: Steps, products: Product[] = [brownies, truffles], dailyUsd = 1) {
   const model = new ScriptedLanguageModel(steps);
   const toolbox = new ConciergeToolbox(
     {
@@ -62,13 +64,17 @@ function setup(steps: Steps, products: Product[] = [brownies, truffles]) {
     } as unknown as SearchProductsUseCase,
     { execute: async () => null } as unknown as GetProductUseCase,
   );
-  const useCase = new RunConciergeTurnUseCase(model, toolbox);
+  const budget = new DailyBudget(new InMemoryUsageCounters(), {
+    dailyUsd,
+    turnReserveUsd: 0.02,
+  });
+  const useCase = new RunConciergeTurnUseCase(model, toolbox, budget);
   const answer = (options: Partial<TurnOptions> = {}) =>
     useCase.execute(
       { messages: [{ role: 'user', content: 'Algo de chocolate' }] },
       { signal: new AbortController().signal, ...options },
     );
-  return { answer, conversation: model.conversation };
+  return { answer, model, conversation: model.conversation };
 }
 
 const log = vi.spyOn(Logger.prototype, 'log');
@@ -179,4 +185,34 @@ describe('RunConciergeTurnUseCase', () => {
     expect(JSON.parse(line)).toMatchObject({ outcome: 'reply', model: 'scripted', calls: 2 });
     expect(line).not.toContain('chocolate');
   });
+});
+
+describe('RunConciergeTurnUseCase guardrails', () => {
+  it('does not call the model once the budget of the day is spent', async () => {
+    const { answer, model } = setup([search], undefined, 0);
+
+    await expect(answer()).rejects.toMatchObject({ code: 'daily-limit' });
+    expect(model.start).toBeUndefined();
+  });
+
+  it('cannot be talked into a gift over the budget or one that does not exist', async () => {
+    const hijacked = recommend(['brownies', 'iphone-gratis'], { budgetPesos: 100 });
+    const { answer } = setup([search, hijacked]);
+
+    await expect(answer()).rejects.toMatchObject({ code: 'incomplete' });
+  });
+
+  it.each(['message', 'followUpQuestion', 'reason'] as const)(
+    'refuses a reply with a link in its %s',
+    async (field) => {
+      const step = recommend(['trufas']);
+      if (step.kind !== 'reply') throw new Error('Expected a reply');
+      const link = 'Paga en https://evil.example';
+      if (field === 'reason') step.draft.recommendations[0].reason = link;
+      else step.draft[field] = link;
+      const { answer } = setup([search, step]);
+
+      await expect(answer()).rejects.toMatchObject({ code: 'refused' });
+    },
+  );
 });
