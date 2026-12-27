@@ -31,6 +31,16 @@ describe('validateEnv', () => {
     expect(env.VOYAGE_API_KEY).toBeUndefined();
   });
 
+  it('keeps the concierge off until it is turned on', () => {
+    expect(validateEnv({ ...base, CONCIERGE_ENABLED: '', ANTHROPIC_API_KEY: '' })).toMatchObject({
+      CONCIERGE_ENABLED: false,
+      CONCIERGE_PROVIDER: 'anthropic',
+      CONCIERGE_MODEL: 'claude-haiku-5-5',
+    });
+    expect(validateEnv({ ...base, CONCIERGE_ENABLED: 'false' }).CONCIERGE_ENABLED).toBe(false);
+    expect(validateEnv({ ...base, CONCIERGE_ENABLED: 'true' }).CONCIERGE_ENABLED).toBe(true);
+  });
+
   it('rejects an unknown embeddings provider', () => {
     expect(() => validateEnv({ ...base, EMBEDDINGS_PROVIDER: 'openai' })).toThrow(
       /EMBEDDINGS_PROVIDER/,

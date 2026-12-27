@@ -145,6 +145,20 @@ describe('SearchProductsUseCase', () => {
     expect(ranking.meaningCalls).toHaveLength(0);
   });
 
+  it('gives other modules the full product and a limit on lead time', async () => {
+    const { useCase, ranking } = setup([product('rosas', { allergens: ['pollen'] })], []);
+
+    const found = await useCase.findProducts({ q: 'rosas', maxLeadTimeHours: 28, limit: 8 });
+
+    expect(found.products[0]).toMatchObject({
+      slug: 'rosas',
+      allergens: ['pollen'],
+      vendor: { name: 'Florería' },
+    });
+    expect(ranking.meaningCalls[0].filters.maxLeadTimeHours).toBe(28);
+    expect(ranking.textCalls[0].filters.maxLeadTimeHours).toBe(28);
+  });
+
   it('hides products whose vendor is missing', async () => {
     const { useCase } = setup([product('huerfano', { vendorId: 'x'.padEnd(24, '0') })], []);
 

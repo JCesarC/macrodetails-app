@@ -31,6 +31,13 @@ export const EnvSchema = z.object({
   EMBEDDING_MODEL: z.string().min(1).default('voyage-4'),
   /** Must match `numDimensions` of the vector search index. */
   EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(1024),
+  /** Off by default: every request to the concierge costs money. */
+  CONCIERGE_ENABLED: z.preprocess(emptyAsUndefined, z.stringbool().default(false)),
+  /** `fake` answers offline with search results, for tests, CI and web development. */
+  CONCIERGE_PROVIDER: z.enum(['anthropic', 'fake']).default('anthropic'),
+  CONCIERGE_MODEL: z.string().min(1).default('claude-haiku-5-5'),
+  /** Optional: without it the concierge answers every turn with an error. */
+  ANTHROPIC_API_KEY: z.preprocess(emptyAsUndefined, z.string().min(1).optional()),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

@@ -18,7 +18,14 @@ describe('productVectorIndexDefinition', () => {
       .map((field) => field.path);
 
     expect(filterPaths).toEqual(
-      expect.arrayContaining(['active', 'category', 'occasions', 'price.amount', 'allergens']),
+      expect.arrayContaining([
+        'active',
+        'category',
+        'occasions',
+        'price.amount',
+        'allergens',
+        'leadTimeHours',
+      ]),
     );
   });
 });

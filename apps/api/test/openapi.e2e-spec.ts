@@ -32,6 +32,7 @@ describe('OpenAPI document (e2e)', () => {
 
   it('lists every public endpoint under the versioned prefix', () => {
     expect(Object.keys(document.paths).sort()).toEqual([
+      '/api/v1/concierge/messages',
       '/api/v1/health',
       '/api/v1/products',
       '/api/v1/products/search',

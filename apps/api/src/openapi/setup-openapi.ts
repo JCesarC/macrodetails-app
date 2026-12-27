@@ -4,7 +4,9 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 export function setupOpenApi(app: INestApplication): void {
   const config = new DocumentBuilder()
     .setTitle('MacroDetails API')
-    .setDescription('Catalog, vendors and health endpoints of the MacroDetails gift marketplace.')
+    .setDescription(
+      'Catalog, vendors, gift concierge and health endpoints of the MacroDetails gift marketplace.',
+    )
     .setVersion('1')
     .build();
 

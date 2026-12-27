@@ -5,3 +5,6 @@ export * from './catalog/vendor.js';
 export * from './catalog/product.js';
 export * from './catalog/pricing.js';
 export * from './catalog/search.js';
+export * from './concierge/conversation.js';
+export * from './concierge/reply.js';
+export * from './concierge/events.js';

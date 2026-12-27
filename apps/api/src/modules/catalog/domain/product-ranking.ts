@@ -12,6 +12,8 @@ export interface SearchFilters {
   minPrice?: number;
   maxPrice?: number;
   excludeAllergens?: Allergen[];
+  /** Longest preparation time that still arrives on the requested day. */
+  maxLeadTimeHours?: number;
 }
 
 /**

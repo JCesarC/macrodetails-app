@@ -5,6 +5,7 @@ import { MongooseError } from 'mongoose';
 import { describeMongoUri } from './config/describe-mongo-uri.js';
 import { validateEnv, type Env } from './config/env.js';
 import { CatalogModule } from './modules/catalog/index.js';
+import { ConciergeModule } from './modules/concierge/index.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { StorageModule } from './modules/storage/index.js';
 import { VendorsModule } from './modules/vendors/index.js';
@@ -37,6 +38,7 @@ const DATABASE_RETRY_DELAY_MS = 1_000;
     StorageModule,
     VendorsModule,
     CatalogModule,
+    ConciergeModule,
   ],
 })
 export class AppModule {}
