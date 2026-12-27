@@ -4,7 +4,7 @@ import { ProductCardView } from '@/components/catalog/product-card-view';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Messages } from '@/i18n/messages';
-import type { ConciergeOutcome } from '@/lib/concierge/ask';
+import type { ConciergeFailure, ConciergeOutcome } from '@/lib/concierge/ask';
 import { describeUnderstood } from '@/lib/concierge/understood';
 
 export interface ConciergeLabels {
@@ -15,7 +15,12 @@ export interface ConciergeLabels {
 }
 
 /** Failures that sending the same message again cannot fix. */
-const FINAL_FAILURES: readonly string[] = ['off', 'rate-limited', 'daily-limit', 'refused'];
+const FINAL_FAILURES: readonly ConciergeFailure[] = [
+  'off',
+  'rate-limited',
+  'daily-limit',
+  'refused',
+];
 
 interface ConciergeAnswerProps {
   outcome: ConciergeOutcome;
