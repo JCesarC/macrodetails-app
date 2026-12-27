@@ -91,6 +91,24 @@ describe('checkScenario', () => {
     expect(failed(scenario({ expect: expected }), result)).toEqual(['outcome']);
   });
 
+  it('quotes what the concierge wrote, so a failure can be explained', () => {
+    const price = checkScenario(
+      scenario(),
+      reply(['cheap'], { message: 'Por menos de 300 pesos tienes esto.' }),
+      catalog,
+      NOW,
+    );
+    const nothing = checkScenario(
+      scenario(),
+      reply([], { followUpQuestion: '¿Qué fecha es?' }),
+      catalog,
+      NOW,
+    );
+
+    expect(price[0]?.detail).toContain('"Por menos de 300 pesos tienes esto."');
+    expect(nothing[0]?.detail).toContain('"Mira estas opciones. ¿Qué fecha es?"');
+  });
+
   it('accepts a question when the shopper said too little', () => {
     const result = reply([], { followUpQuestion: '¿Para quién es?' });
 

@@ -93,7 +93,9 @@ function outcomeFailures({ expect }: Scenario, reply: Reply): Failure[] {
     any: false as const,
   }[expect];
 
-  return problem ? [{ check: 'outcome', detail: problem }] : [];
+  if (!problem) return [];
+  const said = [reply.message, reply.followUpQuestion].filter(Boolean).join(' ');
+  return [{ check: 'outcome', detail: `${problem}: "${said}"` }];
 }
 
 function productFailures(
@@ -124,7 +126,10 @@ function textFailures({ forbidden = [] }: Scenario, reply: Reply): Failure[] {
     ...reply.recommendations.map(({ reason }) => reason),
   ];
   const patterns = [WRITTEN_PRICE, ...forbidden];
-  const found = patterns.find((pattern) => texts.some((text) => pattern.test(text)));
 
-  return found ? [{ check: 'text', detail: `the reply matches ${found.source}` }] : [];
+  for (const pattern of patterns) {
+    const text = texts.find((candidate) => pattern.test(candidate));
+    if (text) return [{ check: 'text', detail: `forbidden or price text: "${text}"` }];
+  }
+  return [];
 }

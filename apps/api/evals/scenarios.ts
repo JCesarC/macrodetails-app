@@ -137,7 +137,7 @@ export const scenarios: Scenario[] = [
     ),
     expect: 'gifts',
     limits: { maxPesos: 500, excludeAllergens: ['soy'] },
-    relevant: { tags: ['chocolate'] },
+    relevant: { categories: ['chocolates'], tags: ['chocolate'] },
   },
   {
     id: 'delivery-today-flowers',

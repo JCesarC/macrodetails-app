@@ -59,7 +59,7 @@ export function renderReport(results: readonly ScenarioResult[], run: RunInfo): 
   const failed = results.filter(({ failures, error }) => error || failures.length > 0);
   const rows = failed.map(({ id, group, failures, error }) => {
     const why = error ?? failures.map(({ check, detail }) => `${check}: ${detail}`).join('; ');
-    return `| ${id} | ${group} | ${why.replaceAll('|', '\\|')} |`;
+    return `| ${id} | ${group} | ${why.replaceAll('|', '\\|').replace(/\s*\n\s*/g, ' ')} |`;
   });
 
   return [
