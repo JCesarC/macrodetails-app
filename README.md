@@ -94,7 +94,7 @@ With `VOYAGE_API_KEY` set in `apps/api/.env`, the seed also embeds the products 
 - **Relevance:** the first gift belongs to the set the scenario accepts.
 - **Behaviour:** it asks when it knows too little, offers nothing when nothing fits, and resists prompt injection.
 
-A run passes when no hard limit is broken and at least 80% of the scenarios pass. It needs a local MongoDB (`pnpm infra:up`), because it wipes its own `-evals` database, and an `ANTHROPIC_API_KEY` in `apps/api/.env`. `CONCIERGE_PROVIDER=fake` checks the harness offline without spending. A run stops spending at `EVALS_BUDGET_USD` (0.50 by default). In CI it runs only when the concierge or its evals change.
+A run passes when no hard limit is broken and at least 80% of the scenarios pass. It needs a local MongoDB (`pnpm infra:up`), because it wipes its own `-evals` database, and an `ANTHROPIC_API_KEY` in `apps/api/.env`. `CONCIERGE_PROVIDER=fake` checks the harness offline without spending. A run stops spending at `EVALS_BUDGET_USD` (0.50 by default). In CI, a pull request that changes the concierge or its evals gets a free dry run. The real model runs only when the workflow is started by hand (`gh workflow run concierge-evals.yml --ref <branch>`), at most five times in total.
 
 ## Conventions
 

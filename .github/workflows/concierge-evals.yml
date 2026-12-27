@@ -11,11 +11,12 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
-  group: concierge-evals-${{ github.ref }}
-  cancel-in-progress: true
+  group: concierge-evals-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   evals:
@@ -35,12 +36,28 @@ jobs:
     env:
       MONGODB_URI: mongodb://localhost:27017/macrodetails?directConnection=true
       NODE_ENV: test
-      CONCIERGE_PROVIDER: ${{ secrets.ANTHROPIC_API_KEY != '' && 'anthropic' || 'fake' }}
+      CONCIERGE_PROVIDER: ${{ github.event_name == 'workflow_dispatch' && 'anthropic' || 'fake' }}
       CONCIERGE_MODEL: claude-haiku-5-5
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.ANTHROPIC_API_KEY || '' }}
+      VOYAGE_API_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.VOYAGE_API_KEY || '' }}
       EVALS_BUDGET_USD: '0.5'
     steps:
+      - name: Allow only the first five runs with the real model
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAX_REAL_RUNS: 5
+        run: |
+          if [ "$GITHUB_RUN_ATTEMPT" != "1" ]; then
+            echo "::error::A re-run would spend again without being counted. Start a new run instead."
+            exit 1
+          fi
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/concierge-evals.yml/runs?event=workflow_dispatch&per_page=1" --jq .total_count)
+          if ! [ "$runs" -le "$MAX_REAL_RUNS" ]; then
+            echo "::error::This is run $runs with the real model and the limit is $MAX_REAL_RUNS."
+            exit 1
+          fi
+          echo "Run $runs of $MAX_REAL_RUNS with the real model."
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -49,7 +66,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter "@macrodetails/api^..." build
-      - name: Warn about a dry run
+      - name: Say that this is a dry run
         if: env.CONCIERGE_PROVIDER == 'fake'
-        run: echo "::warning::No ANTHROPIC_API_KEY secret, so this is a dry run with the offline model."
+        run: echo "::notice::Dry run with the offline model. Start the workflow by hand to use the real one."
       - run: pnpm --filter @macrodetails/api evals
