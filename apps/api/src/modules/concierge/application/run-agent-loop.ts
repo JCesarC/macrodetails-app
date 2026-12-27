@@ -1,4 +1,9 @@
-import type { ModelConversation, ModelStep } from '../domain/language-model.js';
+import type {
+  ModelConversation,
+  ModelStep,
+  ToolCall,
+  ToolResult,
+} from '../domain/language-model.js';
 
 /** Runs one tool. It rejects when the input is invalid or the tool fails. */
 export type ToolHandler = (input: unknown) => Promise<string>;
@@ -29,7 +34,29 @@ export interface LoopOptions {
 export async function runAgentLoop(
   conversation: ModelConversation,
   tools: ToolHandlers,
-  options: LoopOptions,
+  { maxSteps, signal }: LoopOptions,
 ): Promise<LoopOutcome> {
-  throw new Error('AI-03 exercise 1: implement runAgentLoop (see the guide)');
+  let results: ToolResult[] = [];
+
+  for (let step = 0; step < maxSteps; step++) {
+    if (signal.aborted) return { kind: 'stopped', reason: 'cancelled' };
+
+    const answer = await conversation.next(results);
+    if (answer.kind !== 'tool-calls') return answer;
+
+    results = await Promise.all(answer.calls.map((call) => runTool(call, tools)));
+  }
+
+  return { kind: 'stopped', reason: 'step-limit' };
+}
+
+async function runTool(call: ToolCall, tools: ToolHandlers): Promise<ToolResult> {
+  try {
+    const handler = tools.get(call.name);
+    if (!handler) throw new Error(`Unknown tool "${call.name}"`);
+    return { callId: call.id, content: await handler(call.input), isError: false };
+  } catch (error) {
+    const content = error instanceof Error ? error.message : String(error);
+    return { callId: call.id, content, isError: true };
+  }
 }
