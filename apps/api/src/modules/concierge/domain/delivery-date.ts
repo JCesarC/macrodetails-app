@@ -30,3 +30,8 @@ export function earliestDeliveryDate(leadTimeHours: number, now: Date): string {
 function dayAfter(day: string): string {
   return new Date(Date.parse(day) + MS_PER_DAY).toISOString().slice(0, 10);
 }
+
+export function secondsUntilNextCampecheDay(now: Date): number {
+  const midnight = Date.parse(`${dayAfter(campecheDay(now))}T00:00:00-06:00`);
+  return Math.ceil((midnight - now.getTime()) / 1000);
+}

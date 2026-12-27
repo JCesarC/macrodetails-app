@@ -10,9 +10,15 @@ export const CONCIERGE_ACTIVITIES = [
 /**
  * `unavailable` the model could not be reached; `timeout` the turn took too
  * long; `refused` the model declined to answer; `incomplete` no answer
- * passed the catalog checks.
+ * passed the catalog checks; `daily-limit` the budget of the day is spent.
  */
-export const CONCIERGE_ERROR_CODES = ['unavailable', 'timeout', 'refused', 'incomplete'] as const;
+export const CONCIERGE_ERROR_CODES = [
+  'unavailable',
+  'timeout',
+  'refused',
+  'incomplete',
+  'daily-limit',
+] as const;
 
 export const ConciergeActivitySchema = z.enum(CONCIERGE_ACTIVITIES);
 export const ConciergeErrorCodeSchema = z.enum(CONCIERGE_ERROR_CODES);
