@@ -9,7 +9,8 @@
   "scripts": {
     "build": "nest build",
     "dev": "nest start --watch",
-    "lint": "oxlint --type-aware src/ test/",
+    "lint": "oxlint --type-aware src/ test/ evals/",
+    "evals": "vitest run --config ./vitest.config.evals.ts",
     "seed": "nest build && node dist/seed/seed.js",
     "embed": "nest build && node dist/commands/embed-products.js",
     "start": "nest start",
