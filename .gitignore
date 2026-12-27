@@ -25,3 +25,6 @@ apps/api/seed-assets/products/*/
 # CDK
 cdk.out/
 cdk-outputs.json
+
+# Report of the last eval run
+apps/api/evals/report.md
