@@ -10,9 +10,11 @@ import { ConciergeTurnError } from '../domain/concierge-turn-error.js';
 import { maxLeadTimeHours } from '../domain/delivery-deadline.js';
 import { groundReply, type GiftLimits, type GroundingResult } from '../domain/ground-reply.js';
 import { LanguageModel, type ModelConversation } from '../domain/language-model.js';
+import { hasContactOrLink } from '../domain/contact-or-link.js';
 import { pesosToCentavos } from '../domain/pesos.js';
 import type { ReplyDraft } from '../domain/reply-draft.js';
 import { revisionNote } from '../domain/revision-note.js';
+import { DailyBudget, type Reservation } from './daily-budget.js';
 import { runAgentLoop, type LoopOutcome, type ToolHandlers } from './run-agent-loop.js';
 import type { TurnContext } from './tools/concierge-tool.js';
 import { ConciergeToolbox } from './tools/concierge-toolbox.js';
@@ -45,6 +47,7 @@ export interface TurnOptions {
  * the products the tools returned and the limits the shopper stated. If any
  * fails, the model gets one chance to correct its reply, and whatever still
  * fails is dropped. The reply never contains a product that was not checked.
+ * A turn only starts while the budget of the day can pay for it.
  */
 @Injectable()
 export class RunConciergeTurnUseCase {
@@ -53,6 +56,7 @@ export class RunConciergeTurnUseCase {
   constructor(
     private readonly model: LanguageModel,
     private readonly toolbox: ConciergeToolbox,
+    private readonly budget: DailyBudget,
   ) {}
 
   /** @throws {ConciergeTurnError} When the turn ends without a reply. */
@@ -66,8 +70,10 @@ export class RunConciergeTurnUseCase {
     const turn: TurnContext = { now, seen: new Map() };
     let conversation: ModelConversation | undefined;
     let outcome: string = 'reply';
+    let reservation: Reservation | undefined;
 
     try {
+      reservation = await this.budget.reserve(now);
       conversation = this.model.startConversation({
         messages,
         tools: this.toolbox.definitions,
@@ -81,6 +87,10 @@ export class RunConciergeTurnUseCase {
       outcome = failure.code;
       throw failure;
     } finally {
+      await reservation?.settle({
+        costUsd: conversation ? conversation.usage.costUsd : 0,
+        interrupted: outcome === 'cancelled' || outcome === 'timeout',
+      });
       this.logTurn(outcome, conversation, performance.now() - startedAt);
     }
   }
@@ -147,6 +157,11 @@ function limitsFrom({ understood }: ReplyDraft, now: Date): GiftLimits {
 /** A reply whose products were all rejected describes gifts that cannot be shown, so it is an error. */
 function toReply(draft: ReplyDraft, { accepted, rejected }: GroundingResult): ConciergeReply {
   if (accepted.length === 0 && rejected.length > 0) throw new ConciergeTurnError('incomplete');
+
+  const texts = [draft.message, draft.followUpQuestion, ...accepted.map(({ reason }) => reason)];
+  if (texts.some((text) => text !== null && hasContactOrLink(text))) {
+    throw new ConciergeTurnError('refused');
+  }
 
   const { budgetPesos, excludeAllergens, deliveryDate, occasion } = draft.understood;
   return {
