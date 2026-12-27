@@ -41,6 +41,21 @@ describe('validateEnv', () => {
     expect(validateEnv({ ...base, CONCIERGE_ENABLED: 'true' }).CONCIERGE_ENABLED).toBe(true);
   });
 
+  it('limits the concierge by default, and reads an empty limit as unset', () => {
+    expect(validateEnv({ ...base, CONCIERGE_DAILY_BUDGET_USD: '' })).toMatchObject({
+      CONCIERGE_RATE_LIMIT_PER_MINUTE: 5,
+      CONCIERGE_RATE_LIMIT_PER_DAY: 40,
+      CONCIERGE_DAILY_BUDGET_USD: 1,
+      CONCIERGE_TURN_RESERVE_USD: 0.02,
+    });
+    expect(validateEnv({ ...base, CONCIERGE_DAILY_BUDGET_USD: '0' })).toMatchObject({
+      CONCIERGE_DAILY_BUDGET_USD: 0,
+    });
+    expect(() => validateEnv({ ...base, CONCIERGE_PROXY_SECRET: 'short' })).toThrow(
+      /CONCIERGE_PROXY_SECRET/,
+    );
+  });
+
   it('rejects an unknown embeddings provider', () => {
     expect(() => validateEnv({ ...base, EMBEDDINGS_PROVIDER: 'openai' })).toThrow(
       /EMBEDDINGS_PROVIDER/,
