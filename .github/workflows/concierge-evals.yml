@@ -1,0 +1,55 @@
+name: Concierge evals
+
+on:
+  pull_request:
+    paths:
+      - apps/api/src/modules/concierge/**
+      - apps/api/evals/**
+      - apps/api/vitest.config.evals.ts
+      - packages/contracts/src/concierge/**
+      - .github/workflows/concierge-evals.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: concierge-evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    name: Concierge evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongodb/mongodb-atlas-local:8.0.10
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      MONGODB_URI: mongodb://localhost:27017/macrodetails?directConnection=true
+      NODE_ENV: test
+      CONCIERGE_PROVIDER: ${{ secrets.ANTHROPIC_API_KEY != '' && 'anthropic' || 'fake' }}
+      CONCIERGE_MODEL: claude-haiku-5-5
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+      EVALS_BUDGET_USD: '0.5'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "@macrodetails/api^..." build
+      - name: Warn about a dry run
+        if: env.CONCIERGE_PROVIDER == 'fake'
+        run: echo "::warning::No ANTHROPIC_API_KEY secret, so this is a dry run with the offline model."
+      - run: pnpm --filter @macrodetails/api evals
