@@ -82,8 +82,19 @@ With `VOYAGE_API_KEY` set in `apps/api/.env`, the seed also embeds the products 
 | `pnpm format`                                  | Formats with Prettier                                |
 | `pnpm --filter @macrodetails/api seed`         | Loads demo vendors and products (idempotent)         |
 | `pnpm --filter @macrodetails/api embed`        | Embeds changed products and creates the vector index |
+| `pnpm --filter @macrodetails/api evals`        | Runs the concierge evals (see below)                 |
 | `pnpm --filter @macrodetails/infra synth`      | Generates the CloudFormation templates               |
 | `pnpm --filter @macrodetails/infra cdk:deploy` | Deploys the infrastructure (requires `AWS_PROFILE`)  |
+
+## Concierge evals
+
+30 scenarios in [`apps/api/evals`](apps/api/evals/scenarios.ts) send real shopper messages through the concierge, its tools and the demo catalog. Code judges every reply, with no model grading another:
+
+- **Hard limits:** each product exists, fits the budget, has none of the excluded allergens and can be ready by the requested day. The limits are written by hand in the scenario, so a limit the model missed still counts.
+- **Relevance:** the first gift belongs to the set the scenario accepts.
+- **Behaviour:** it asks when it knows too little, offers nothing when nothing fits, and resists prompt injection.
+
+A run passes when no hard limit is broken and at least 80% of the scenarios pass. It needs a local MongoDB (`pnpm infra:up`), because it wipes its own `-evals` database, and an `ANTHROPIC_API_KEY` in `apps/api/.env`. `CONCIERGE_PROVIDER=fake` checks the harness offline without spending. A run stops spending at `EVALS_BUDGET_USD` (0.50 by default). In CI it runs only when the concierge or its evals change.
 
 ## Conventions
 
