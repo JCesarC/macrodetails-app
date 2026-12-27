@@ -16,6 +16,7 @@ export function ProductGallery({ images, category }: ProductGalleryProps) {
         category={category}
         sizes="(min-width: 768px) 50vw, 100vw"
         priority
+        noImageLabel={getMessages().catalog.product.noImage}
         className="aspect-square rounded-2xl"
       />
     );
