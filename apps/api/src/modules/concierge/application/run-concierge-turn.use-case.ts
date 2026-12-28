@@ -14,6 +14,7 @@ import { hasContactOrLink } from '../domain/contact-or-link.js';
 import { pesosToCentavos } from '../domain/pesos.js';
 import type { ReplyDraft } from '../domain/reply-draft.js';
 import { revisionNote } from '../domain/revision-note.js';
+import { shownGifts } from '../domain/shown-gifts.js';
 import { DailyBudget, type Reservation } from './daily-budget.js';
 import { runAgentLoop, type LoopOutcome, type ToolHandlers } from './run-agent-loop.js';
 import type { TurnContext } from './tools/concierge-tool.js';
@@ -67,7 +68,7 @@ export class RunConciergeTurnUseCase {
     const startedAt = performance.now();
     const timeout = AbortSignal.timeout(TURN_TIMEOUT_MS);
     const turnSignal = AbortSignal.any([signal, timeout]);
-    const turn: TurnContext = { now, seen: new Map() };
+    const turn: TurnContext = { now, seen: new Map(), shown: shownGifts(messages) };
     let conversation: ModelConversation | undefined;
     let outcome: string = 'reply';
     let reservation: Reservation | undefined;
