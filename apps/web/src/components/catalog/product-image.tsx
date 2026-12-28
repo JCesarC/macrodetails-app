@@ -57,7 +57,7 @@ export function ProductImage({
       )}
     >
       <CategoryIcon category={category} className="size-10 opacity-60" />
-      <span className="text-xs font-medium">{noImageLabel}</span>
+      <span className="text-center text-xs font-medium">{noImageLabel}</span>
     </div>
   );
 }

@@ -71,12 +71,10 @@ export function ConciergeAnswer({ outcome, labels, onRetry }: ConciergeAnswerPro
         </ul>
       )}
       {recommendations.length > 0 && (
-        <ul className="grid grid-cols-2 gap-3">
+        <ul className="flex flex-col gap-3">
           {recommendations.map(({ product, reason }) => (
-            <li key={product.id} className="flex flex-col gap-2">
-              <div className="flex flex-1">
-                <ProductCardView product={product} labels={labels.product} />
-              </div>
+            <li key={product.id} className="flex flex-col gap-1">
+              <ProductCardView product={product} labels={labels.product} layout="row" />
               <p className="text-sm text-muted-foreground">
                 <span className="sr-only">{t.whyThisGift}: </span>
                 {reason}
