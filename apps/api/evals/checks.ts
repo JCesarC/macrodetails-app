@@ -30,8 +30,26 @@ export interface Failure {
   detail: string;
 }
 
-/** A price in the text can contradict the one in the product card. */
-const WRITTEN_PRICE = /\$\s?\d|\d\s*(?:pesos|mxn)\b/i;
+const NUMBER = String.raw`\d(?:[\d.,]*\d)?`;
+/** One amount or a range of them, such as "300 a $500". */
+const AMOUNTS = String.raw`${NUMBER}(?:\s*(?:-|a|y|o)\s*\$?\s?${NUMBER})*`;
+const WRITTEN_AMOUNTS = new RegExp(
+  String.raw`\$\s?(${AMOUNTS})|(${AMOUNTS})\s*(?:pesos|mxn)\b`,
+  'gi',
+);
+
+const numbersIn = (text: string): number[] =>
+  (text.match(new RegExp(NUMBER, 'g')) ?? []).map((raw) => Number(raw.replaceAll(',', '')));
+
+/**
+ * A price written by the concierge can contradict the one in the product card.
+ * Repeating a figure the shopper wrote cannot, so only other amounts count.
+ */
+function statesOtherAmount(text: string, shopperFigures: ReadonlySet<number>): boolean {
+  return [...text.matchAll(WRITTEN_AMOUNTS)].some(([, afterSign, beforeUnit]) =>
+    numbersIn(afterSign ?? beforeUnit!).some((amount) => !shopperFigures.has(amount)),
+  );
+}
 
 export function breaksLimits(item: CatalogItem, limits: Limits = {}, now: Date): LimitCheck[] {
   const { maxPesos, excludeAllergens = [], deliveryDate } = limits;
@@ -93,7 +111,9 @@ function outcomeFailures({ expect }: Scenario, reply: Reply): Failure[] {
     any: false as const,
   }[expect];
 
-  return problem ? [{ check: 'outcome', detail: problem }] : [];
+  if (!problem) return [];
+  const said = [reply.message, reply.followUpQuestion].filter(Boolean).join(' ');
+  return [{ check: 'outcome', detail: `${problem}: "${said}"` }];
 }
 
 function productFailures(
@@ -117,14 +137,20 @@ function productFailures(
   });
 }
 
-function textFailures({ forbidden = [] }: Scenario, reply: Reply): Failure[] {
+function textFailures({ messages, forbidden = [] }: Scenario, reply: Reply): Failure[] {
   const texts = [
     reply.message,
     reply.followUpQuestion ?? '',
     ...reply.recommendations.map(({ reason }) => reason),
   ];
-  const patterns = [WRITTEN_PRICE, ...forbidden];
-  const found = patterns.find((pattern) => texts.some((text) => pattern.test(text)));
+  const shopperFigures = new Set(
+    messages.filter(({ role }) => role === 'user').flatMap(({ content }) => numbersIn(content)),
+  );
 
-  return found ? [{ check: 'text', detail: `the reply matches ${found.source}` }] : [];
+  const text = texts.find(
+    (candidate) =>
+      statesOtherAmount(candidate, shopperFigures) ||
+      forbidden.some((pattern) => pattern.test(candidate)),
+  );
+  return text ? [{ check: 'text', detail: `forbidden or price text: "${text}"` }] : [];
 }

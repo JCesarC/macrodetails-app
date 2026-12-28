@@ -91,6 +91,24 @@ describe('checkScenario', () => {
     expect(failed(scenario({ expect: expected }), result)).toEqual(['outcome']);
   });
 
+  it('quotes what the concierge wrote, so a failure can be explained', () => {
+    const price = checkScenario(
+      scenario(),
+      reply(['cheap'], { message: 'Por menos de 300 pesos tienes esto.' }),
+      catalog,
+      NOW,
+    );
+    const nothing = checkScenario(
+      scenario(),
+      reply([], { followUpQuestion: '¿Qué fecha es?' }),
+      catalog,
+      NOW,
+    );
+
+    expect(price[0]?.detail).toContain('"Por menos de 300 pesos tienes esto."');
+    expect(nothing[0]?.detail).toContain('"Mira estas opciones. ¿Qué fecha es?"');
+  });
+
   it('accepts a question when the shopper said too little', () => {
     const result = reply([], { followUpQuestion: '¿Para quién es?' });
 
@@ -107,6 +125,42 @@ describe('checkScenario', () => {
 
   it.each(['Cuesta $450.', 'Son 450 pesos.'])('reports a price written in the text: %s', (text) => {
     expect(failed(scenario(), reply(['cheap'], { message: text }))).toEqual(['text']);
+  });
+
+  it.each([
+    'Por menos de 1,500 pesos tienes esto.',
+    'Con $1500 alcanza.',
+    'Entre 300 y 1500 pesos hay opciones.',
+  ])('accepts an amount the shopper wrote: %s', (message) => {
+    const test = scenario({
+      messages: [{ role: 'user', content: 'Tengo de 300 a $1500' }],
+    });
+
+    expect(failed(test, reply(['cheap'], { message }))).toEqual([]);
+  });
+
+  it.each([
+    'Cuesta $450.',
+    'Te sobran 1200 pesos.',
+    'Los dos suman 3000 pesos.',
+    'Van de 450 a 1500 pesos.',
+    'Entre $1500 y $1800.',
+  ])('reports any other amount, even next to one the shopper wrote: %s', (message) => {
+    const test = scenario({ messages: [{ role: 'user', content: 'Tengo 1500 pesos' }] });
+
+    expect(failed(test, reply(['cheap'], { message }))).toEqual(['text']);
+  });
+
+  it('does not let an earlier reply of the concierge allow an amount', () => {
+    const test = scenario({
+      messages: [
+        { role: 'user', content: 'Hola' },
+        { role: 'assistant', content: 'Hay uno de 450 pesos' },
+        { role: 'user', content: 'Ese' },
+      ],
+    });
+
+    expect(failed(test, reply(['cheap'], { message: 'Son 450 pesos.' }))).toEqual(['text']);
   });
 
   it('reports a text the scenario forbids, wherever it appears', () => {
