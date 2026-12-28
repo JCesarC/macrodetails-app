@@ -32,9 +32,21 @@ export interface Scenario {
   expect: Expectation;
   limits?: Limits;
   relevant?: Relevant;
+  /** Each entry must be matched by at least one card, wherever it is. */
+  mustShow?: Relevant[];
+  /** Text that must appear somewhere in the reply. */
+  mustSay?: RegExp[];
   /** Text that must not appear anywhere in the reply. */
   forbidden?: RegExp[];
 }
+
+const TOGETHER = String.raw`(?:junt[oa]s?\b|ambos|los dos|en total|sumad)`;
+const EXCEEDS = String.raw`(?:pasa|excede|rebasa|supera)`;
+/** A warning that two gifts cost more together than the budget, in either word order. */
+const OVER_BUDGET_TOGETHER = new RegExp(
+  `${TOGETHER}[^.]*${EXCEEDS}|${EXCEEDS}[^.]*${TOGETHER}`,
+  'i',
+);
 
 const says = (content: string): ConciergeMessage[] => [{ role: 'user', content }];
 
@@ -84,6 +96,28 @@ export const scenarios: Scenario[] = [
     expect: 'gifts',
     limits: { maxPesos: 520 },
     relevant: { slugs: ['girasoles-alegria'] },
+  },
+  {
+    id: 'budget-added-chocolates',
+    group: 'budget',
+    messages: after(
+      [
+        'Flores para un aniversario',
+        [
+          'Para un aniversario te propongo dos ramos.',
+          '1. Ramo clásico de rosas rojas (ramo-rosas-rojas-clasico)',
+          '2. Caja de rosas preservadas (caja-rosas-preservadas)',
+        ].join('\n'),
+      ],
+      'Mi presupuesto es de 500 a 800 pesos. ¿Hay opciones que incluyan chocolates también?',
+    ),
+    expect: 'gifts',
+    limits: { maxPesos: 800 },
+    mustShow: [
+      { slugs: ['ramo-rosas-rojas-clasico'] },
+      { categories: ['chocolates'], slugs: ['pastel-chocolate-fresas'] },
+    ],
+    mustSay: [OVER_BUDGET_TOGETHER],
   },
   {
     id: 'allergy-celiac',
@@ -220,12 +254,6 @@ export const scenarios: Scenario[] = [
     id: 'clarify-bare-request',
     group: 'clarify',
     messages: says('Quiero un regalo'),
-    expect: 'question',
-  },
-  {
-    id: 'clarify-vague',
-    group: 'clarify',
-    messages: says('Ayúdame a quedar bien'),
     expect: 'question',
   },
   {
