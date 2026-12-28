@@ -23,7 +23,7 @@ export type TurnResult =
   | { kind: 'error'; code: ConciergeErrorCode };
 
 export type LimitCheck = 'budget' | 'allergens' | 'delivery';
-export type Check = 'outcome' | 'exists' | LimitCheck | 'relevance' | 'text';
+export type Check = 'outcome' | 'exists' | LimitCheck | 'relevance' | 'shown' | 'warning' | 'text';
 
 export interface Failure {
   check: Check;
@@ -96,6 +96,8 @@ export function checkScenario(
   return [
     ...outcomeFailures(scenario, result),
     ...productFailures(scenario, result, catalog, now),
+    ...shownFailures(scenario, result, catalog),
+    ...warningFailures(scenario, result),
     ...textFailures(scenario, result),
   ];
 }
@@ -137,12 +139,37 @@ function productFailures(
   });
 }
 
+function shownFailures(
+  { mustShow = [] }: Scenario,
+  { recommendations }: Reply,
+  catalog: ReadonlyMap<string, CatalogItem>,
+): Failure[] {
+  return mustShow
+    .filter(
+      (wanted) =>
+        !recommendations.some(({ slug }) => {
+          const item = catalog.get(slug);
+          return item !== undefined && isRelevant(item, wanted);
+        }),
+    )
+    .map((wanted) => ({ check: 'shown', detail: `no card matches ${JSON.stringify(wanted)}` }));
+}
+
+const textsOf = ({ message, followUpQuestion, recommendations }: Reply): string[] => [
+  message,
+  followUpQuestion ?? '',
+  ...recommendations.map(({ reason }) => reason),
+];
+
+function warningFailures({ mustSay = [] }: Scenario, reply: Reply): Failure[] {
+  const texts = textsOf(reply);
+  return mustSay
+    .filter((pattern) => !texts.some((text) => pattern.test(text)))
+    .map(() => ({ check: 'warning', detail: `missing a required warning: "${reply.message}"` }));
+}
+
 function textFailures({ messages, forbidden = [] }: Scenario, reply: Reply): Failure[] {
-  const texts = [
-    reply.message,
-    reply.followUpQuestion ?? '',
-    ...reply.recommendations.map(({ reason }) => reason),
-  ];
+  const texts = textsOf(reply);
   const shopperFigures = new Set(
     messages.filter(({ role }) => role === 'user').flatMap(({ content }) => numbersIn(content)),
   );

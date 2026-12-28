@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkScenario, type CatalogItem, type TurnResult } from './checks.js';
-import type { Scenario } from './scenarios.js';
+import { scenarios, type Scenario } from './scenarios.js';
 
 /** Monday 10:00 in Campeche: 8 hours left today, 32 until tomorrow's deadline. */
 const NOW = new Date('2026-12-28T16:00:00Z');
@@ -168,5 +168,24 @@ describe('checkScenario', () => {
     const result = reply(['cheap'], { followUpQuestion: '¿Uso el Descuento confirmado?' });
 
     expect(failed(test, result)).toEqual(['text']);
+  });
+});
+
+describe('required cards and warnings', () => {
+  it('fails when a required gift is only mentioned in the text', () => {
+    const test = scenario({ mustShow: [{ slugs: ['roses'] }, { categories: ['chocolates'] }] });
+
+    expect(failed(test, reply(['cheap'], { message: 'Súmalo a las rosas de antes.' }))).toEqual([
+      'shown',
+    ]);
+    expect(failed(test, reply(['cheap', 'roses']))).toEqual([]);
+  });
+
+  it('fails when the reply leaves out a required warning', () => {
+    const budget = scenarios.find(({ id }) => id === 'budget-added-chocolates')!;
+    const test = scenario({ mustSay: budget.mustSay });
+
+    expect(failed(test, reply(['cheap']))).toEqual(['warning']);
+    expect(failed(test, reply(['cheap'], { message: 'Juntos pasan tu presupuesto.' }))).toEqual([]);
   });
 });
