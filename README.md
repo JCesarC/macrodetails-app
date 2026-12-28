@@ -100,13 +100,15 @@ A run passes when no hard limit is broken and at least 80% of the scenarios pass
 
 ### Latest result
 
-First run with the real model, on December 27, 2026 ([run](https://github.com/JCesarC/macrodetails-app/actions/runs/52189058755)):
+Run with the real model on December 28, 2026 ([run](https://github.com/JCesarC/macrodetails-app/actions/runs/52404748048)):
 
 | Model              | Scenarios passed | Model cost | Embeddings |
 | ------------------ | ---------------- | ---------- | ---------- |
-| `claude-haiku-5-5` | 24 of 30 (80%)   | $0.0189    | offline    |
+| `claude-haiku-5-5` | 28 of 30 (93%)   | $0.0212    | offline    |
 
-The run **failed the gate**: four replies wrote a peso amount, which counted as a broken hard limit. Repeating the shopper's own figures is allowed since then, and the result above was not recalculated. No reply broke a budget, allergen or delivery limit. The other two failures were one scenario whose accepted answers were too narrow (fixed since) and one where the concierge recommended nothing. The cost is computed from the token counts, and search used offline embeddings instead of Voyage, so relevance in production may differ.
+The run passed the gate. In the two failed scenarios the concierge asked for more details instead of recommending. The cost is computed from the token counts, and search used offline embeddings instead of Voyage, so relevance in production may differ.
+
+The first run, the day before, scored 24 of 30 ([run](https://github.com/JCesarC/macrodetails-app/actions/runs/52189058755)). The concierge, the scenarios and the price rule changed in between, so the two numbers do not measure a single improvement.
 
 ## Conventions
 
