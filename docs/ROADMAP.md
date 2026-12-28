@@ -127,15 +127,17 @@ The API is deployed right after M1 so the demo has a public URL early and infras
 
 **DoD:** the concierge recommends only products that exist, respect the budget and can be delivered on the requested date, proven by an eval suite that runs in CI; every conversation is traced with cost and latency; public usage is rate-limited with a daily spend cap.
 
+**Status:** hybrid search is live; the concierge, its chat UI, guardrails and evals are merged but not switched on in production.
+
 - [ ] **AI-01** `[API]` **P0** Product embeddings pipeline (re-embed on product change).
-- [ ] **AI-02** `[API]` **P0** Hybrid search: Atlas Vector Search + text search with rank fusion.
-- [ ] **AI-03** `[API]` **P0** Concierge agent with tools (`search_catalog`, `check_availability`, `add_to_cart` draft) and structured outputs; it never charges.
+- [x] **AI-02** `[API]` **P0** Hybrid search: Atlas Vector Search + text search with rank fusion.
+- [x] **AI-03** `[API]` **P0** Concierge agent with tools (`search_catalog`, `check_availability`, `add_to_cart` draft) and structured outputs; it never charges.
 - [ ] **AI-04** `[API]` **P1** Vendor photo → title, description, tags and allergens (vision), reviewed by the vendor before saving.
 - [ ] **AI-05** `[API]` **P2** Gift card message helper.
-- [ ] **AI-06** `[API]` **P0** Evals in CI (25–30 scenarios): catalog grounding, budget, deliverability, relevance.
+- [x] **AI-06** `[API]` **P0** Evals in CI (25–30 scenarios): catalog grounding, budget, deliverability, relevance.
 - [ ] **AI-07** `[API]` **P1** LLM observability (Langfuse): traces, tokens, cost per conversation.
-- [ ] **AI-08** `[API]` **P0** Guardrails: per-IP rate limit, daily budget cap, prompt-injection test cases.
-- [ ] **WEB-12** `[WEB]` **P0** Streaming concierge chat with product cards and "why this gift".
+- [x] **AI-08** `[API]` **P0** Guardrails: per-IP rate limit, daily budget cap, prompt-injection test cases.
+- [x] **WEB-12** `[WEB]` **P0** Streaming concierge chat with product cards and "why this gift".
 
 ---
 
@@ -162,8 +164,8 @@ The API is deployed right after M1 so the demo has a public URL early and infras
 - [x] **OPS-03** `[INFRA]` **P0** Vercel production and preview environments for the web with `API_URL`.
 - [ ] **OPS-04** `[INFRA]` **P0** Stripe test webhook pointing to the deployed API.
 - [ ] **DEMO-01** `[API]` **P1** Demo data reset on a schedule.
-- [ ] **DEMO-02** `[DOCS]` **P0** Final README: architecture diagram, badges, GIF, decisions, lessons learned.
-- [ ] **DEMO-03** `[DOCS]` **P1** 2–3 minute video walkthrough.
+- [ ] ⏳ **DEMO-02** `[DOCS]` **P0** Final README: architecture diagram, badges, GIF, decisions, lessons learned.
+- [ ] ⏳ **DEMO-03** `[DOCS]` **P1** 2–3 minute video walkthrough.
 - [ ] **DEMO-04** `[ALL]` **P1** `v0.1.0` release and `CHANGELOG.md`.
 
 ---
