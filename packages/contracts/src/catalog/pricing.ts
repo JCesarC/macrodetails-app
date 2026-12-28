@@ -77,3 +77,10 @@ export function validateSelections(
 
   return [...unknown, ...invalid];
 }
+
+/** Whether a choice adds to the base price, which then reads as a starting price. */
+export function hasPricedChoices(options: readonly ProductOption[]): boolean {
+  return options.some(
+    (option) => option.type === 'select' && option.choices.some((choice) => choice.priceDelta > 0),
+  );
+}

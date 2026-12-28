@@ -71,7 +71,12 @@ export const ProductSummarySchema = ProductSchema.pick({
   price: true,
   images: true,
   leadTimeHours: true,
-}).meta({ id: 'ProductSummary' });
+})
+  .extend({
+    /** A choice can add to `price`. Defaults to false so an older API stays readable. */
+    hasPricedChoices: z.boolean().default(false),
+  })
+  .meta({ id: 'ProductSummary' });
 
 export const ProductSortSchema = z.enum(['relevance', 'price-asc', 'price-desc', 'newest']);
 

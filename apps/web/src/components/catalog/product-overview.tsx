@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Clock, ShieldAlert } from 'lucide-react';
-import type { Product } from '@macrodetails/contracts';
+import { hasPricedChoices, type Product } from '@macrodetails/contracts';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { formatMessage, getMessages } from '@/i18n';
@@ -10,9 +10,6 @@ import { formatLeadTime, formatPrice } from '@/lib/format';
 export function ProductOverview({ product }: { product: Product }) {
   const { productDetail: t, catalog } = getMessages();
   const allFilters = parseCatalogSearchParams({});
-  const hasPricedChoices = product.options.some(
-    (option) => option.type === 'select' && option.choices.some((choice) => choice.priceDelta > 0),
-  );
   const price = formatPrice(product.price);
 
   return (
@@ -28,7 +25,9 @@ export function ProductOverview({ product }: { product: Product }) {
           {product.name}
         </h1>
         <p className="text-2xl font-semibold tabular-nums">
-          {hasPricedChoices ? formatMessage(catalog.product.fromPrice, { price }) : price}
+          {hasPricedChoices(product.options)
+            ? formatMessage(catalog.product.fromPrice, { price })
+            : price}
         </p>
       </div>
 

@@ -42,7 +42,9 @@ export function ProductCardView({ product, priority, labels: t }: ProductCardVie
           {product.name}
         </h3>
         <p className="mt-auto pt-1 text-base font-semibold tabular-nums">
-          {formatMessage(t.fromPrice, { price: formatPrice(product.price) })}
+          {product.hasPricedChoices
+            ? formatMessage(t.fromPrice, { price: formatPrice(product.price) })
+            : formatPrice(product.price)}
         </p>
       </div>
     </Link>
