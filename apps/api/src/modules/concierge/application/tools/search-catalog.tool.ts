@@ -3,11 +3,15 @@ import { AllergenSchema, CategorySchema, OccasionSchema } from '@macrodetails/co
 import type { SearchProductsUseCase } from '../../../catalog/index.js';
 import { campecheDay } from '../../domain/delivery-date.js';
 import { maxLeadTimeHours } from '../../domain/delivery-deadline.js';
+import { orderForVariety } from '../../domain/order-for-variety.js';
 import { pesosToCentavos } from '../../domain/pesos.js';
 import { defineTool, ToolInputError } from './concierge-tool.js';
 import { toProductView } from './product-view.js';
 
 const MAX_RESULTS = 8;
+
+/** Searching past what is returned leaves room to bring in other vendors and unseen gifts. */
+const CANDIDATES = MAX_RESULTS * 2;
 
 const SearchCatalogInputSchema = z.object({
   query: z
@@ -35,7 +39,7 @@ export function searchCatalogTool(search: Pick<SearchProductsUseCase, 'findProdu
       'that no product respects all the limits.',
     activity: 'searching-catalog',
     inputSchema: SearchCatalogInputSchema,
-    async execute(input, { now, seen }) {
+    async execute(input, { now, seen, shown }) {
       const { products, mode } = await search.findProducts({
         q: input.query,
         category: input.category ?? undefined,
@@ -44,10 +48,17 @@ export function searchCatalogTool(search: Pick<SearchProductsUseCase, 'findProdu
         excludeAllergens: input.excludeAllergens,
         maxLeadTimeHours:
           input.deliveryDate === null ? undefined : hoursUntil(input.deliveryDate, now),
-        limit: MAX_RESULTS,
+        limit: CANDIDATES,
       });
-      for (const product of products) seen.set(product.slug, product);
-      return { mode, products: products.map(toProductView) };
+      const results = orderForVariety(products, shown).slice(0, MAX_RESULTS);
+      for (const product of results) seen.set(product.slug, product);
+      return {
+        mode,
+        products: results.map((product) => ({
+          ...toProductView(product),
+          alreadyShown: shown.has(product.slug),
+        })),
+      };
     },
   });
 }

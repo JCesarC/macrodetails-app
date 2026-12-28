@@ -7,6 +7,8 @@ export interface TurnContext {
   now: Date;
   /** Every product the tools returned: the only ones that can be recommended. */
   seen: Map<string, Product>;
+  /** Slugs recommended earlier in the conversation. */
+  shown: ReadonlySet<string>;
 }
 
 export interface ConciergeTool extends ToolDefinition {

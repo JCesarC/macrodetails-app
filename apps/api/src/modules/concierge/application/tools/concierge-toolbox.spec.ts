@@ -47,7 +47,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   findProducts.mockResolvedValue({ products: [roses], mode: 'hybrid' });
   getProduct.mockImplementation(async (slug) => (slug === roses.slug ? roses : null));
-  turn = { now: new Date('2026-12-21T14:00:00-06:00'), seen: new Map() };
+  turn = { now: new Date('2026-12-21T14:00:00-06:00'), seen: new Map(), shown: new Set() };
 });
 
 describe('search_catalog', () => {
@@ -66,7 +66,7 @@ describe('search_catalog', () => {
       maxPrice: 60050,
       excludeAllergens: ['nuts'],
       maxLeadTimeHours: undefined,
-      limit: 8,
+      limit: 16,
     });
   });
 
@@ -90,6 +90,18 @@ describe('search_catalog', () => {
     });
     expect(turn.seen.get('ramo-rosas')).toBe(roses);
     expect(onActivity).toHaveBeenCalledWith('searching-catalog');
+  });
+
+  it('marks gifts shown before and lists them after the new ones', async () => {
+    findProducts.mockResolvedValue({ products: [roses, product('girasoles')], mode: 'hybrid' });
+    turn.shown = new Set(['ramo-rosas']);
+
+    expect(await run('search_catalog', noFilters)).toMatchObject({
+      products: [
+        { slug: 'girasoles', alreadyShown: false },
+        { slug: 'ramo-rosas', alreadyShown: true },
+      ],
+    });
   });
 
   it('rejects an allergen the catalog does not track', async () => {
