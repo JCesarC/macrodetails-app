@@ -1,0 +1,43 @@
+{
+  "title": "Asistente de regalos",
+  "intro": "Cuéntame para quién es, cuánto quieres gastar, cuándo lo necesitas y si hay alergias. Te recomiendo regalos del catálogo.",
+  "demoNotice": "No compartas datos personales: tu mensaje se envía a un modelo de IA.",
+  "examplesLabel": "Ideas para empezar",
+  "examples": [
+    "Un regalo de cumpleaños para mi mamá por menos de $600",
+    "Algo sin nueces para entregar mañana",
+    "Flores para un aniversario"
+  ],
+  "you": "Tú",
+  "assistant": "Asistente",
+  "inputLabel": "Tu mensaje",
+  "placeholder": "¿Qué regalo buscas?",
+  "send": "Enviar",
+  "stop": "Detener",
+  "restart": "Empezar de nuevo",
+  "retry": "Reintentar",
+  "browseCatalog": "Explorar el catálogo",
+  "whyThisGift": "Por qué este regalo",
+  "understood": {
+    "label": "Límites que entendí",
+    "budget": "Hasta {amount} por producto",
+    "exclude": "Sin {allergen}",
+    "deliveryDate": "Para el {date}"
+  },
+  "activity": {
+    "thinking": "Pensando…",
+    "searching-catalog": "Buscando en el catálogo…",
+    "reading-product": "Revisando un producto…",
+    "checking-delivery": "Confirmando la entrega…"
+  },
+  "errors": {
+    "off": "El asistente está apagado por ahora. Puedes explorar el catálogo mientras tanto.",
+    "rate-limited": "Llegaste al límite de mensajes por ahora. Inténtalo más tarde.",
+    "unavailable": "No pude conectar con el asistente.",
+    "timeout": "La respuesta tardó demasiado.",
+    "refused": "Con eso no puedo ayudarte. Prueba preguntando por un regalo.",
+    "incomplete": "No logré una recomendación que cumpla tus límites. Prueba con otros detalles.",
+    "stopped": "Detuviste la respuesta.",
+    "daily-limit": "El asistente llegó a su límite de hoy. Vuelve mañana."
+  }
+}
