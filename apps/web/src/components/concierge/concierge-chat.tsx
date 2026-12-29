@@ -9,6 +9,7 @@ import type { Messages } from '@/i18n/messages';
 import { askConcierge } from '@/lib/concierge/ask';
 import { toRequestMessages, type Turn } from '@/lib/concierge/conversation';
 import { ConciergeAnswer, type ConciergeLabels } from './concierge-answer';
+import { ConciergePending } from './concierge-pending';
 
 export function ConciergeChat({ labels }: { labels: ConciergeLabels }) {
   const t: Messages['concierge'] = labels.concierge;
@@ -102,9 +103,7 @@ export function ConciergeChat({ labels }: { labels: ConciergeLabels }) {
                     }
                   />
                 ) : (
-                  <p className="animate-pulse text-muted-foreground motion-reduce:animate-none">
-                    {t.activity[activity ?? 'thinking']}
-                  </p>
+                  <ConciergePending activity={activity ?? 'thinking'} labels={t.activity} />
                 )}
               </div>
             </li>

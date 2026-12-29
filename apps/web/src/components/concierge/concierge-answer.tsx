@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, Sparkles } from 'lucide-react';
 import { ProductCardView } from '@/components/catalog/product-card-view';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -71,16 +71,23 @@ export function ConciergeAnswer({ outcome, labels, onRetry }: ConciergeAnswerPro
         </ul>
       )}
       {recommendations.length > 0 && (
-        <ul className="grid grid-cols-2 gap-3">
+        <ul className="flex flex-col gap-3">
           {recommendations.map(({ product, reason }) => (
-            <li key={product.id} className="flex flex-col gap-2">
-              <div className="flex flex-1">
-                <ProductCardView product={product} labels={labels.product} />
-              </div>
-              <p className="text-sm text-muted-foreground">
-                <span className="sr-only">{t.whyThisGift}: </span>
-                {reason}
-              </p>
+            <li key={product.id} className="flex">
+              <ProductCardView
+                product={product}
+                labels={labels.product}
+                layout="row"
+                footer={
+                  <p className="flex gap-2 border-t bg-accent/50 px-3 py-2 text-sm text-accent-foreground">
+                    <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span>
+                      <span className="sr-only">{t.whyThisGift}: </span>
+                      {reason}
+                    </span>
+                  </p>
+                }
+              />
             </li>
           ))}
         </ul>
