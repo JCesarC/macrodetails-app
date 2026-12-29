@@ -50,12 +50,12 @@ export function ProductCardView({
             className="size-24 shrink-0 rounded-lg sm:size-28"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <p className="truncate text-xs text-muted-foreground">
-              {formatMessage(t.by, { vendor: product.vendor.name })}
-            </p>
             <h3 className="line-clamp-2 text-sm leading-5 font-medium transition-colors group-hover:text-primary">
               {product.name}
             </h3>
+            <p className="truncate text-xs text-muted-foreground">
+              {formatMessage(t.by, { vendor: product.vendor.name })}
+            </p>
             <p className="text-base font-semibold tabular-nums">{price}</p>
             <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <Clock className="size-3" aria-hidden />
