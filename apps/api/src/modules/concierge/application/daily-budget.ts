@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { ConciergeTurnError } from '../domain/concierge-turn-error.js';
-import { campecheDay } from '../domain/delivery-date.js';
-import type { UsageCounters } from '../domain/usage-counters.js';
+import { campecheDay } from '../../../shared/campeche-day.js';
+import type { UsageCounters } from '../../usage/index.js';
 
 const MICRO_USD = 1_000_000;
 const COUNTER_TTL_MS = 30 * 24 * 60 * 60 * 1000;

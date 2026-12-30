@@ -10,7 +10,7 @@ import { EmbedProductsUseCase, SearchProductsUseCase } from '../src/modules/cata
 import { RunConciergeTurnUseCase } from '../src/modules/concierge/application/run-concierge-turn.use-case.js';
 import { ConciergeTurnError } from '../src/modules/concierge/domain/concierge-turn-error.js';
 import { campecheDay } from '../src/modules/concierge/domain/delivery-date.js';
-import { UsageCounters } from '../src/modules/concierge/domain/usage-counters.js';
+import { UsageCounters } from '../src/modules/usage/index.js';
 import { products } from '../src/seed/data/products.js';
 import { vendors } from '../src/seed/data/vendors.js';
 import { SeedProductSchema, SeedVendorSchema } from '../src/seed/seed-schemas.js';
