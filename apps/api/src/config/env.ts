@@ -34,6 +34,9 @@ export const EnvSchema = z.object({
   EMBEDDING_MODEL: z.string().min(1).default('voyage-4'),
   /** Must match `numDimensions` of the vector search index. */
   EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(1024),
+  /** Public searches one address can make: each one asks for a paid embedding. */
+  SEARCH_RATE_LIMIT_PER_MINUTE: numberWithDefault(20, z.coerce.number().int().positive()),
+  SEARCH_RATE_LIMIT_PER_DAY: numberWithDefault(200, z.coerce.number().int().positive()),
   /** Off by default: every request to the concierge costs money. */
   CONCIERGE_ENABLED: z.preprocess(emptyAsUndefined, z.stringbool().default(false)),
   /** `fake` answers offline with search results, for tests, CI and web development. */
