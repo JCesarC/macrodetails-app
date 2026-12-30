@@ -1,28 +1,50 @@
 'use client';
 
 import { RefreshCw, SendHorizontal, Square } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
 import { CONCIERGE_MAX_MESSAGE_LENGTH, type ConciergeActivity } from '@macrodetails/contracts';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import type { Messages } from '@/i18n/messages';
 import { askConcierge } from '@/lib/concierge/ask';
 import { toRequestMessages, type Turn } from '@/lib/concierge/conversation';
+import { clearConversation, loadConversation, saveConversation } from '@/lib/concierge/session';
 import { ConciergeAnswer, type ConciergeLabels } from './concierge-answer';
 import { ConciergePending } from './concierge-pending';
+
+const subscribeToNothing = () => () => {};
+const onClient = () => true;
+const onServer = () => false;
 
 export function ConciergeChat({ labels }: { labels: ConciergeLabels }) {
   const t: Messages['concierge'] = labels.concierge;
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [restored, setRestored] = useState(false);
+  const hydrated = useSyncExternalStore(subscribeToNothing, onClient, onServer);
   const [draft, setDraft] = useState('');
   const [activity, setActivity] = useState<ConciergeActivity | null>(null);
   const request = useRef<AbortController | null>(null);
-  const nextId = useRef(0);
   const latest = useRef<HTMLLIElement>(null);
   const last = turns.at(-1);
   const busy = last !== undefined && last.outcome === null;
 
+  if (hydrated && !restored) {
+    setRestored(true);
+    setTurns(loadConversation(window.sessionStorage));
+  }
+
   useEffect(() => () => request.current?.abort(), []);
+
+  useEffect(() => {
+    if (turns.length > 0) saveConversation(window.sessionStorage, turns);
+  }, [turns]);
 
   useEffect(() => {
     latest.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -30,7 +52,7 @@ export function ConciergeChat({ labels }: { labels: ConciergeLabels }) {
 
   async function ask(question: string, past: Turn[]) {
     const controller = new AbortController();
-    const id = nextId.current++;
+    const id = (past.at(-1)?.id ?? -1) + 1;
     request.current = controller;
     setActivity(null);
     setTurns([...past, { id, question, outcome: null }]);
@@ -51,6 +73,7 @@ export function ConciergeChat({ labels }: { labels: ConciergeLabels }) {
 
   function restart() {
     request.current?.abort();
+    clearConversation(window.sessionStorage);
     setTurns([]);
   }
 
