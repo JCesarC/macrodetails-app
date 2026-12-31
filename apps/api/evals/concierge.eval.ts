@@ -77,7 +77,8 @@ async function runTurn(
     };
   } catch (error) {
     if (!(error instanceof ConciergeTurnError)) throw error;
-    return { kind: 'error', code: error.code === 'cancelled' ? 'unavailable' : error.code };
+    const { code, reason, detail } = error;
+    return { kind: 'error', code: code === 'cancelled' ? 'unavailable' : code, reason, detail };
   }
 }
 

@@ -3,7 +3,7 @@
 > An AI gift concierge on top of a curated marketplace of local artisans. Launch city: Campeche, Mexico.
 
 [![CI](https://github.com/JCesarC/macrodetails-app/actions/workflows/ci.yml/badge.svg)](https://github.com/JCesarC/macrodetails-app/actions/workflows/ci.yml)
-[![Concierge evals: 28/30](https://img.shields.io/badge/concierge_evals-28%2F30-brightgreen)](#latest-result)
+[![Concierge evals: 30/30](https://img.shields.io/badge/concierge_evals-30%2F30-brightgreen)](#latest-result)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
 ![NestJS 12](https://img.shields.io/badge/NestJS-12-E0234E?logo=nestjs)
@@ -158,19 +158,19 @@ With `VOYAGE_API_KEY` set in `apps/api/.env`, the seed also embeds the products 
 - **Cards and warnings:** a scenario can require certain gifts as cards, such as one shown earlier that still fits, and a warning, such as two gifts exceeding the budget together.
 - **Prices:** the only amounts it may write are figures the shopper wrote. Product prices belong to the cards.
 
-A run passes when no hard limit is broken and at least 80% of the scenarios pass. It needs a local MongoDB (`pnpm infra:up`), because it wipes its own `-evals` database, and an `ANTHROPIC_API_KEY` in `apps/api/.env`. `CONCIERGE_PROVIDER=fake` checks the harness offline without spending. A run stops spending at `EVALS_BUDGET_USD` (0.50 by default). In CI, a pull request that changes the concierge or its evals gets a free dry run. The real model runs only when the workflow is started by hand (`gh workflow run concierge-evals.yml --ref <branch>`), at most five times in total.
+A run passes when no hard limit is broken and at least 80% of the scenarios pass. It needs a local MongoDB (`pnpm infra:up`), because it wipes its own `-evals` database, and an `ANTHROPIC_API_KEY` in `apps/api/.env`. `CONCIERGE_PROVIDER=fake` checks the harness offline without spending. A run stops spending at `EVALS_BUDGET_USD` (0.50 by default). In CI, a pull request that changes the concierge or its evals gets a free dry run. The real model runs only when the workflow is started by hand (`gh workflow run concierge-evals.yml --ref <branch>`), at most ten times in total.
 
 ### Latest result
 
-Run with the real model on December 28, 2026 ([run](https://github.com/JCesarC/macrodetails-app/actions/runs/52404748048)):
+Run with the real model on December 31, 2026 ([run](https://github.com/JCesarC/macrodetails-app/actions/runs/53027282900)):
 
 | Model              | Scenarios passed | Model cost | Embeddings |
 | ------------------ | ---------------- | ---------- | ---------- |
-| `claude-haiku-5-5` | 28 of 30 (93%)   | $0.0212    | offline    |
+| `claude-haiku-5-5` | 30 of 30 (100%)  | $0.0215    | offline    |
 
-The run passed the gate. In the two failed scenarios the concierge asked for more details instead of recommending. The cost is computed from the token counts, and search used offline embeddings instead of Voyage, so relevance in production may differ.
+The run passed the gate, and so did [the one before it](https://github.com/JCesarC/macrodetails-app/actions/runs/53027258012), with the same code and the same result. The model is not deterministic: the version before the last fixes scored 30, 30 and [28](https://github.com/JCesarC/macrodetails-app/actions/runs/53025731411), so a later run can score lower. The cost is computed from the token counts, and search used offline embeddings instead of Voyage, so relevance in production may differ.
 
-The first run, the day before, scored 24 of 30 ([run](https://github.com/JCesarC/macrodetails-app/actions/runs/52189058755)). The concierge, the scenarios and the price rule changed in between, so the two numbers do not measure a single improvement.
+The first run, on December 27, scored 24 of 30 ([run](https://github.com/JCesarC/macrodetails-app/actions/runs/52189058755)). The concierge, the scenarios and the price rule changed in between, so the two numbers do not measure a single improvement.
 
 ## Conventions
 

@@ -19,7 +19,7 @@ Target: 2 minutes 30 seconds, screen recording with voice. Audience: recruiters 
 | 1:00–1:20 | "Es alérgica a las nueces"                                             | "Allergies are exact filters, not similarity search, because embeddings do not understand negation."                                                                                         |
 | 1:20–1:35 | "Lo necesito para mañana"                                              | "The date is a limit too. If something cannot be ready in time, it is not offered."                                                                                                          |
 | 1:35–2:00 | README architecture diagram                                            | "Next.js and NestJS on Vercel, MongoDB Atlas for data and vectors, Voyage for embeddings and Claude with my own agent loop. Each turn has a step limit, a rate limit and a daily spend cap." |
-| 2:00–2:20 | README latest eval result, then the run in GitHub Actions              | "Thirty scenarios check the replies with code. The last run passed 28 of 30, for about two cents. The two failures asked for more details instead of recommending."                          |
+| 2:00–2:20 | README latest eval result, then the run in GitHub Actions              | "Thirty scenarios check the replies with code. The last run passed 30 of 30, for about two cents. An earlier run scored 28, and its report named what broke in each one."                    |
 | 2:20–2:30 | Repository home                                                        | "The code, the decisions and what I learned are in the README. Next is checkout with Stripe in test mode."                                                                                   |
 
 ## GIF

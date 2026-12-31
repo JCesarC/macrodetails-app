@@ -19,6 +19,7 @@ const draft: ReplyDraft = {
   message: 'Te va a encantar',
   recommendations: [{ slug: 'trufas', reason: 'Le gusta el chocolate' }],
   understood: { budgetPesos: 500, excludeAllergens: [], deliveryDate: null, occasion: null },
+  addsToEarlierGift: false,
   followUpQuestion: null,
 };
 
@@ -41,7 +42,7 @@ interface SentBody {
   system: { text: string }[];
   messages: { role: string; content: unknown }[];
   tools: { name: string; strict: boolean; input_schema: object }[];
-  output_config: { effort: string; format: { type: string; schema: object } };
+  output_config: { effort: string; format: { type: string; schema: { properties: object } } };
 }
 
 function start(responses: ReturnType<typeof message>[], model = 'claude-haiku-5-5') {
@@ -107,6 +108,20 @@ describe('AnthropicLanguageModel', () => {
     expect(UNSUPPORTED_IN_STRICT_SCHEMAS.filter((keyword) => used.has(keyword))).toEqual([]);
   });
 
+  it('asks for the limits and the gifts before the text that depends on them', async () => {
+    const { conversation, bodies } = start([message('end_turn', [text(draft)])]);
+
+    await conversation.next([]);
+
+    expect(Object.keys(bodies[0].output_config.format.schema.properties)).toEqual([
+      'understood',
+      'addsToEarlierGift',
+      'recommendations',
+      'message',
+      'followUpQuestion',
+    ]);
+  });
+
   it('sends tool results after the untouched answer of the model', async () => {
     const { conversation, bodies } = start([
       message('tool_use', [thinking, toolUse]),
@@ -148,15 +163,37 @@ describe('AnthropicLanguageModel', () => {
   });
 
   it.each([
-    ['refusal', [], 'refusal'],
-    ['max_tokens', [toolUse], 'max-tokens'],
-    ['end_turn', [{ type: 'text', text: 'Hola', citations: null }], 'invalid-output'],
-    ['end_turn', [text({ ...draft, message: '' })], 'invalid-output'],
-    ['pause_turn', [], 'invalid-output'],
-  ])('stops on "%s" with content %j', async (stopReason, content, reason) => {
+    ['refusal', [], { reason: 'refusal' }],
+    ['max_tokens', [toolUse], { reason: 'max-tokens' }],
+    ['end_turn', [thinking], { reason: 'invalid-output', detail: 'no text' }],
+    [
+      'end_turn',
+      [{ type: 'text', text: 'Hola', citations: null }],
+      { reason: 'invalid-output', detail: 'not JSON' },
+    ],
+    [
+      'end_turn',
+      [text({ ...draft, message: '', recommendations: [{ slug: 'taza-de-ana', reason: '' }] })],
+      {
+        reason: 'invalid-output',
+        detail: 'recommendations.0.reason: too_small, message: too_small',
+      },
+    ],
+    ['pause_turn', [], { reason: 'invalid-output', detail: 'stop_reason: pause_turn' }],
+  ])('stops on "%s" with content %j', async (stopReason, content, stop) => {
     const { conversation } = start([message(stopReason, content)]);
 
-    expect(await conversation.next([])).toEqual({ kind: 'stopped', reason });
+    expect(await conversation.next([])).toEqual({ kind: 'stopped', ...stop });
+  });
+
+  it('accepts a slug with a wrong format, which the catalog check rejects on its own', async () => {
+    const recommendations = [...draft.recommendations, { slug: 'Taza de Ana', reason: 'Sí' }];
+    const { conversation } = start([message('end_turn', [text({ ...draft, recommendations })])]);
+
+    expect(await conversation.next([])).toEqual({
+      kind: 'reply',
+      draft: { ...draft, recommendations },
+    });
   });
 
   it('adds up the tokens and the cost of every call', async () => {
