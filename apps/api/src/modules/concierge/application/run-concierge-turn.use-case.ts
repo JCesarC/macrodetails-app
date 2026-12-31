@@ -26,7 +26,8 @@ const TURN_TIMEOUT_MS = 60_000;
 /** Below every lead time, so no product passes when the requested day is already closed. */
 const NOTHING_ARRIVES = -1;
 
-type StopReason = Extract<LoopOutcome, { kind: 'stopped' }>['reason'];
+type StoppedLoop = Extract<LoopOutcome, { kind: 'stopped' }>;
+type StopReason = StoppedLoop['reason'];
 
 const ERROR_CODES: Record<Exclude<StopReason, 'cancelled'>, ConciergeErrorCode> = {
   refusal: 'refused',
@@ -70,7 +71,7 @@ export class RunConciergeTurnUseCase {
     const turnSignal = AbortSignal.any([signal, timeout]);
     const turn: TurnContext = { now, seen: new Map(), shown: shownGifts(messages) };
     let conversation: ModelConversation | undefined;
-    let outcome: string = 'reply';
+    let failure: ConciergeTurnError | undefined;
     let reservation: Reservation | undefined;
 
     try {
@@ -84,15 +85,14 @@ export class RunConciergeTurnUseCase {
       const tools = this.toolbox.handlersFor(turn, onActivity);
       return await this.answer(conversation, tools, turn, turnSignal);
     } catch (error) {
-      const failure = this.toTurnError(error, signal, timeout);
-      outcome = failure.code;
+      failure = this.toTurnError(error, signal, timeout);
       throw failure;
     } finally {
       await reservation?.settle({
         costUsd: conversation ? conversation.usage.costUsd : 0,
-        interrupted: outcome === 'cancelled' || outcome === 'timeout',
+        interrupted: failure?.code === 'cancelled' || failure?.code === 'timeout',
       });
-      this.logTurn(outcome, conversation, performance.now() - startedAt);
+      this.logTurn(failure, conversation, performance.now() - startedAt);
     }
   }
 
@@ -103,16 +103,18 @@ export class RunConciergeTurnUseCase {
     signal: AbortSignal,
   ): Promise<ConciergeReply> {
     const first = await runAgentLoop(conversation, tools, { maxSteps: MAX_MODEL_CALLS, signal });
-    if (first.kind === 'stopped') throw stoppedError(first.reason);
+    if (first.kind === 'stopped') throw stoppedError(first);
 
     const limits = limitsFrom(first.draft, turn.now);
     const checked = groundReply(first.draft.recommendations, turn.seen, limits);
+    if (checked.rejected.length === 0) return toReply(first.draft, checked);
+
     const callsLeft = MAX_MODEL_CALLS - conversation.usage.calls;
-    if (checked.rejected.length === 0 || callsLeft <= 0) return toReply(first.draft, checked);
+    if (callsLeft <= 0) return toReply(first.draft, checked, 'step-limit');
 
     conversation.requestRevision(revisionNote(checked.rejected));
     const second = await runAgentLoop(conversation, tools, { maxSteps: callsLeft, signal });
-    if (second.kind === 'stopped') return toReply(first.draft, checked);
+    if (second.kind === 'stopped') return toReply(first.draft, checked, second.reason);
 
     const revised: ReplyDraft = { ...second.draft, understood: first.draft.understood };
     return toReply(revised, groundReply(revised.recommendations, turn.seen, limits));
@@ -127,12 +129,21 @@ export class RunConciergeTurnUseCase {
     return new ConciergeTurnError('unavailable', { cause: error });
   }
 
-  /** One line per turn with its cost. It never includes what the shopper wrote. */
-  private logTurn(outcome: string, conversation: ModelConversation | undefined, ms: number) {
+  /**
+   * One line per turn with its cost and, without a reply, why. It never
+   * includes what the shopper or the model wrote.
+   */
+  private logTurn(
+    failure: ConciergeTurnError | undefined,
+    conversation: ModelConversation | undefined,
+    ms: number,
+  ) {
     this.logger.log(
       JSON.stringify({
         event: 'concierge-turn',
-        outcome,
+        outcome: failure?.code ?? 'reply',
+        reason: failure?.reason,
+        detail: failure?.detail,
         model: this.model.model,
         durationMs: Math.round(ms),
         ...conversation?.usage,
@@ -141,8 +152,12 @@ export class RunConciergeTurnUseCase {
   }
 }
 
-function stoppedError(reason: StopReason): ConciergeTurnError {
-  return new ConciergeTurnError(reason === 'cancelled' ? reason : ERROR_CODES[reason]);
+function stoppedError(stopped: StoppedLoop): ConciergeTurnError {
+  if (stopped.reason === 'cancelled') return new ConciergeTurnError('cancelled');
+  return new ConciergeTurnError(ERROR_CODES[stopped.reason], {
+    reason: stopped.reason,
+    detail: stopped.reason === 'invalid-output' ? stopped.detail : undefined,
+  });
 }
 
 function limitsFrom({ understood }: ReplyDraft, now: Date): GiftLimits {
@@ -155,13 +170,27 @@ function limitsFrom({ understood }: ReplyDraft, now: Date): GiftLimits {
   };
 }
 
-/** A reply whose products were all rejected describes gifts that cannot be shown, so it is an error. */
-function toReply(draft: ReplyDraft, { accepted, rejected }: GroundingResult): ConciergeReply {
-  if (accepted.length === 0 && rejected.length > 0) throw new ConciergeTurnError('incomplete');
+/**
+ * A reply whose products were all rejected describes gifts that cannot be shown, so it is an error.
+ * @param revisionStop Why the model could not correct the reply, when it could not.
+ */
+function toReply(
+  draft: ReplyDraft,
+  { accepted, rejected }: GroundingResult,
+  revisionStop?: StopReason,
+): ConciergeReply {
+  if (accepted.length === 0 && rejected.length > 0) {
+    const violations = new Set(rejected.flatMap(({ violations }) => violations));
+    const detail = [...violations].join(', ');
+    throw new ConciergeTurnError('incomplete', {
+      reason: 'all-rejected',
+      detail: revisionStop ? `${detail}; revision: ${revisionStop}` : detail,
+    });
+  }
 
   const texts = [draft.message, draft.followUpQuestion, ...accepted.map(({ reason }) => reason)];
   if (texts.some((text) => text !== null && hasContactOrLink(text))) {
-    throw new ConciergeTurnError('refused');
+    throw new ConciergeTurnError('refused', { reason: 'contact-or-link' });
   }
 
   const { budgetPesos, excludeAllergens, deliveryDate, occasion } = draft.understood;

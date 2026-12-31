@@ -148,15 +148,27 @@ describe('AnthropicLanguageModel', () => {
   });
 
   it.each([
-    ['refusal', [], 'refusal'],
-    ['max_tokens', [toolUse], 'max-tokens'],
-    ['end_turn', [{ type: 'text', text: 'Hola', citations: null }], 'invalid-output'],
-    ['end_turn', [text({ ...draft, message: '' })], 'invalid-output'],
-    ['pause_turn', [], 'invalid-output'],
-  ])('stops on "%s" with content %j', async (stopReason, content, reason) => {
+    ['refusal', [], { reason: 'refusal' }],
+    ['max_tokens', [toolUse], { reason: 'max-tokens' }],
+    ['end_turn', [thinking], { reason: 'invalid-output', detail: 'no text' }],
+    [
+      'end_turn',
+      [{ type: 'text', text: 'Hola', citations: null }],
+      { reason: 'invalid-output', detail: 'not JSON' },
+    ],
+    [
+      'end_turn',
+      [text({ ...draft, message: '', recommendations: [{ slug: 'Taza de Ana', reason: 'Sí' }] })],
+      {
+        reason: 'invalid-output',
+        detail: 'message: too_small, recommendations.0.slug: invalid_format',
+      },
+    ],
+    ['pause_turn', [], { reason: 'invalid-output', detail: 'stop_reason: pause_turn' }],
+  ])('stops on "%s" with content %j', async (stopReason, content, stop) => {
     const { conversation } = start([message(stopReason, content)]);
 
-    expect(await conversation.next([])).toEqual({ kind: 'stopped', reason });
+    expect(await conversation.next([])).toEqual({ kind: 'stopped', ...stop });
   });
 
   it('adds up the tokens and the cost of every call', async () => {

@@ -20,7 +20,9 @@ export interface ToolResult {
 export type ModelStep =
   | { kind: 'tool-calls'; calls: ToolCall[] }
   | { kind: 'reply'; draft: ReplyDraft }
-  | { kind: 'stopped'; reason: 'refusal' | 'max-tokens' | 'invalid-output' };
+  | { kind: 'stopped'; reason: 'refusal' | 'max-tokens' }
+  /** `detail` says what was wrong without quoting the output. */
+  | { kind: 'stopped'; reason: 'invalid-output'; detail: string };
 
 export interface ModelUsage {
   /** Requests sent to the model. */

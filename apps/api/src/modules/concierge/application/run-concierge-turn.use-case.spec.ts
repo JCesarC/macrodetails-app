@@ -54,6 +54,8 @@ const recommend = (
   },
 });
 
+const stopped = (reason: 'refusal' | 'max-tokens'): ModelStep => ({ kind: 'stopped', reason });
+
 type Steps = ConstructorParameters<typeof ScriptedLanguageModel>[0];
 
 function setup(steps: Steps, products: Product[] = [brownies, truffles], dailyUsd = 1) {
@@ -150,12 +152,40 @@ describe('RunConciergeTurnUseCase', () => {
     });
   });
 
-  it.each([
-    [{ kind: 'stopped', reason: 'refusal' }, 'refused'],
-    [{ kind: 'stopped', reason: 'max-tokens' }, 'incomplete'],
-    [search, 'incomplete'],
-  ] as const)('maps %j to the code "%s"', async (step, code) => {
-    await expect(setup([step]).answer()).rejects.toMatchObject({ code });
+  it.each<[string, ModelStep[], object]>([
+    ['a refusal', [stopped('refusal')], { code: 'refused', reason: 'refusal' }],
+    ['a cut answer', [stopped('max-tokens')], { code: 'incomplete', reason: 'max-tokens' }],
+    [
+      'an answer that breaks the schema',
+      [{ kind: 'stopped', reason: 'invalid-output', detail: 'message: too_small' }],
+      { code: 'incomplete', reason: 'invalid-output', detail: 'message: too_small' },
+    ],
+    ['too many model calls', [search], { code: 'incomplete', reason: 'step-limit' }],
+    [
+      'rejecting every gift twice',
+      [search, recommend(['inventado', 'brownies'], { excludeAllergens: ['gluten'] })],
+      { code: 'incomplete', reason: 'all-rejected', detail: 'unknown-product, contains-allergen' },
+    ],
+    [
+      'rejecting every gift and a revision that stops',
+      [search, recommend(['inventado']), stopped('max-tokens')],
+      {
+        code: 'incomplete',
+        reason: 'all-rejected',
+        detail: 'unknown-product; revision: max-tokens',
+      },
+    ],
+    [
+      'rejecting every gift with no calls left to revise',
+      [search, search, search, search, search, recommend(['inventado'])],
+      {
+        code: 'incomplete',
+        reason: 'all-rejected',
+        detail: 'unknown-product; revision: step-limit',
+      },
+    ],
+  ])('says why there is no reply after %s', async (_, steps, failure) => {
+    await expect(setup(steps).answer()).rejects.toMatchObject(failure);
   });
 
   it('reports a model that cannot be reached as unavailable', async () => {
@@ -185,6 +215,20 @@ describe('RunConciergeTurnUseCase', () => {
     expect(JSON.parse(line)).toMatchObject({ outcome: 'reply', model: 'scripted', calls: 2 });
     expect(line).not.toContain('chocolate');
   });
+
+  it('logs why a turn ended without a reply, without naming what the model wrote', async () => {
+    const { answer } = setup([search, recommend(['taza-para-maria'])]);
+
+    await expect(answer()).rejects.toThrow();
+
+    const line = String(log.mock.calls[0][0]);
+    expect(JSON.parse(line)).toMatchObject({
+      outcome: 'incomplete',
+      reason: 'all-rejected',
+      detail: 'unknown-product',
+    });
+    expect(line).not.toMatch(/chocolate|maria/);
+  });
 });
 
 describe('RunConciergeTurnUseCase guardrails', () => {
@@ -212,7 +256,7 @@ describe('RunConciergeTurnUseCase guardrails', () => {
       else step.draft[field] = link;
       const { answer } = setup([search, step]);
 
-      await expect(answer()).rejects.toMatchObject({ code: 'refused' });
+      await expect(answer()).rejects.toMatchObject({ code: 'refused', reason: 'contact-or-link' });
     },
   );
 });
