@@ -23,7 +23,9 @@ export const ReplyDraftSchema = z.object({
       }),
     )
     .max(CONCIERGE_MAX_RECOMMENDATIONS)
-    .describe('Best gift first. Empty when more information is needed or nothing fits.'),
+    .describe(
+      'Best gift first. Empty only when nothing fits, there is nothing to search for yet, or the message is not about finding a gift.',
+    ),
   understood: z
     .object({
       budgetPesos: z.number().positive().nullable().describe('Highest price per gift, in pesos'),
