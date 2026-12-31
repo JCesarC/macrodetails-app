@@ -9,9 +9,12 @@ export function getProductTool(getProduct: Pick<GetProductUseCase, 'execute'>) {
     name: 'get_product',
     description:
       'Reads one product with its options (size, color, card text) and what each choice adds to ' +
-      'the price. Use it when the shopper asks about customizing a product or about its details.',
+      'the price. Use it to recommend again a gift from an earlier message, and when the shopper ' +
+      'asks about customizing a product or about its details.',
     activity: 'reading-product',
-    inputSchema: z.object({ slug: SlugSchema.describe('Slug as search_catalog returned it') }),
+    inputSchema: z.object({
+      slug: SlugSchema.describe('Slug as search_catalog or an earlier message wrote it'),
+    }),
     async execute({ slug }, { seen }) {
       const product = await getProduct.execute(slug);
       if (!product) throw new ToolInputError(`No active product has the slug "${slug}"`);
