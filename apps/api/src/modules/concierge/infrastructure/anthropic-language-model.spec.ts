@@ -19,6 +19,7 @@ const draft: ReplyDraft = {
   message: 'Te va a encantar',
   recommendations: [{ slug: 'trufas', reason: 'Le gusta el chocolate' }],
   understood: { budgetPesos: 500, excludeAllergens: [], deliveryDate: null, occasion: null },
+  addsToEarlierGift: false,
   followUpQuestion: null,
 };
 
@@ -114,6 +115,7 @@ describe('AnthropicLanguageModel', () => {
 
     expect(Object.keys(bodies[0].output_config.format.schema.properties)).toEqual([
       'understood',
+      'addsToEarlierGift',
       'recommendations',
       'message',
       'followUpQuestion',

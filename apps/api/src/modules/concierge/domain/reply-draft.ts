@@ -21,6 +21,11 @@ export const ReplyDraftSchema = z.object({
       occasion: OccasionSchema.nullable(),
     })
     .describe('Limits the shopper stated anywhere in the conversation. Null when not stated.'),
+  addsToEarlierGift: z
+    .boolean()
+    .describe(
+      'True when the shopper asks to add something to a gift you showed before, so they want both. False when they want other options or only change a limit.',
+    ),
   recommendations: z
     .array(
       z.object({

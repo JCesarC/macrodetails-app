@@ -13,6 +13,7 @@ import { LanguageModel, type ModelConversation } from '../domain/language-model.
 import { hasContactOrLink } from '../domain/contact-or-link.js';
 import { pesosToCentavos } from '../domain/pesos.js';
 import type { ReplyDraft } from '../domain/reply-draft.js';
+import { pairsOverBudget } from '../domain/pairs-over-budget.js';
 import { revisionNote } from '../domain/revision-note.js';
 import { shownGifts } from '../domain/shown-gifts.js';
 import { DailyBudget, type Reservation } from './daily-budget.js';
@@ -107,17 +108,31 @@ export class RunConciergeTurnUseCase {
 
     const limits = limitsFrom(first.draft, turn.now);
     const checked = groundReply(first.draft.recommendations, turn.seen, limits);
-    if (checked.rejected.length === 0) return toReply(first.draft, checked);
+    const overBudget =
+      first.draft.addsToEarlierGift && limits.maxPrice !== undefined
+        ? pairsOverBudget(
+            checked.accepted.map(({ product }) => product),
+            turn.shown,
+            limits.maxPrice,
+          )
+        : [];
+    if (checked.rejected.length === 0 && overBudget.length === 0) {
+      return toReply(first.draft, checked);
+    }
 
     const callsLeft = MAX_MODEL_CALLS - conversation.usage.calls;
     if (callsLeft <= 0) return toReply(first.draft, checked, 'step-limit');
 
-    conversation.requestRevision(revisionNote(checked.rejected));
+    conversation.requestRevision(revisionNote(checked.rejected, overBudget));
     const second = await runAgentLoop(conversation, tools, { maxSteps: callsLeft, signal });
     if (second.kind === 'stopped') return toReply(first.draft, checked, second.reason);
 
     const revised: ReplyDraft = { ...second.draft, understood: first.draft.understood };
-    return toReply(revised, groundReply(revised.recommendations, turn.seen, limits));
+    const rechecked = groundReply(revised.recommendations, turn.seen, limits);
+    const lostEveryGift = rechecked.accepted.length === 0 && rechecked.rejected.length > 0;
+    return lostEveryGift && checked.accepted.length > 0
+      ? toReply(first.draft, checked)
+      : toReply(revised, rechecked);
   }
 
   private toTurnError(error: unknown, signal: AbortSignal, timeout: AbortSignal) {

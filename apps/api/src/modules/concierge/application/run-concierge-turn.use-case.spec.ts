@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Product } from '@macrodetails/contracts';
+import type { ConciergeMessage, Product } from '@macrodetails/contracts';
 import { product } from '../../../../test/support/product-fixture.js';
 import { ScriptedLanguageModel } from '../../../../test/support/scripted-language-model.js';
 import type { GetProductUseCase, SearchProductsUseCase } from '../../catalog/index.js';
@@ -38,6 +38,7 @@ const search: ModelStep = {
 const recommend = (
   slugs: string[],
   understood: Partial<ReplyDraft['understood']> = {},
+  rest: Partial<ReplyDraft> = {},
 ): ModelStep => ({
   kind: 'reply',
   draft: {
@@ -50,7 +51,9 @@ const recommend = (
       occasion: null,
       ...understood,
     },
+    addsToEarlierGift: false,
     followUpQuestion: null,
+    ...rest,
   },
 });
 
@@ -71,11 +74,10 @@ function setup(steps: Steps, products: Product[] = [brownies, truffles], dailyUs
     turnReserveUsd: 0.02,
   });
   const useCase = new RunConciergeTurnUseCase(model, toolbox, budget);
-  const answer = (options: Partial<TurnOptions> = {}) =>
-    useCase.execute(
-      { messages: [{ role: 'user', content: 'Algo de chocolate' }] },
-      { signal: new AbortController().signal, ...options },
-    );
+  const answer = (
+    options: Partial<TurnOptions> = {},
+    messages: ConciergeMessage[] = [{ role: 'user', content: 'Algo de chocolate' }],
+  ) => useCase.execute({ messages }, { signal: new AbortController().signal, ...options });
   return { answer, model, conversation: model.conversation };
 }
 
@@ -140,6 +142,50 @@ describe('RunConciergeTurnUseCase', () => {
     expect(conversation.revisions).toHaveLength(1);
     expect(conversation.revisions[0]).not.toContain('sin límites');
     expect(reply.recommendations.map(({ product: { slug } }) => slug)).toEqual(['trufas']);
+  });
+
+  describe('when the shopper adds something to an earlier gift', () => {
+    const history: ConciergeMessage[] = [
+      { role: 'user', content: 'Algo dulce' },
+      { role: 'assistant', content: 'Te sugiero Brownies (brownies)' },
+      { role: 'user', content: '¿Y trufas también?' },
+    ];
+    const both = (budgetPesos: number | null, rest: Partial<ReplyDraft> = {}) =>
+      recommend(['brownies', 'trufas'], { budgetPesos }, { addsToEarlierGift: true, ...rest });
+    const warned = both(500, { message: 'Juntos pasan de tu presupuesto' });
+
+    it('asks the model to say that both exceed the budget together', async () => {
+      const { answer, conversation } = setup([search, both(500), warned]);
+
+      const reply = await answer({}, history);
+
+      expect(conversation.revisions).toEqual([expect.stringContaining('brownies + trufas')]);
+      expect(reply.message).toBe('Juntos pasan de tu presupuesto');
+      expect(reply.recommendations).toHaveLength(2);
+    });
+
+    it.each([
+      ['both cost exactly the budget', both(800)],
+      ['there is no budget', both(null)],
+      ['the gifts are alternatives', both(500, { addsToEarlierGift: false })],
+    ])('asks for nothing when %s', async (_, step) => {
+      const { answer, conversation } = setup([search, step]);
+
+      await answer({}, history);
+
+      expect(conversation.revisions).toEqual([]);
+    });
+
+    it.each([
+      ['stops', stopped('max-tokens')],
+      ['recommends nothing that can be shown', recommend(['inventado'])],
+    ])('keeps the first reply when the second one %s', async (_, step) => {
+      const { answer } = setup([search, both(500), step]);
+
+      const reply = await answer({}, history);
+
+      expect(reply.recommendations).toHaveLength(2);
+    });
   });
 
   it('corrects only once and then drops what still fails', async () => {

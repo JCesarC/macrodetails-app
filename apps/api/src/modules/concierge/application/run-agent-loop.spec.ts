@@ -16,6 +16,7 @@ const reply: ModelStep = {
       deliveryDate: null,
       occasion: null,
     },
+    addsToEarlierGift: false,
     followUpQuestion: null,
   },
 };
