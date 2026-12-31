@@ -9,12 +9,19 @@ import {
 /**
  * What the model writes. It names products by slug only: prices, names and
  * photos are filled in from the catalog, so the model cannot get them wrong.
+ *
+ * The order matters: the model writes the fields in this order, so the limits
+ * and the gifts come before the text that depends on them.
  */
 export const ReplyDraftSchema = z.object({
-  message: z
-    .string()
-    .min(1)
-    .describe('Short reply in the language of the shopper. Never states prices.'),
+  understood: z
+    .object({
+      budgetPesos: z.number().positive().nullable().describe('Highest price per gift, in pesos'),
+      excludeAllergens: z.array(AllergenSchema),
+      deliveryDate: z.iso.date().nullable(),
+      occasion: OccasionSchema.nullable(),
+    })
+    .describe('Limits the shopper stated anywhere in the conversation. Null when not stated.'),
   recommendations: z
     .array(
       z.object({
@@ -26,14 +33,10 @@ export const ReplyDraftSchema = z.object({
     .describe(
       'Best gift first. Empty only when nothing fits, there is nothing to search for yet, or the message is not about finding a gift.',
     ),
-  understood: z
-    .object({
-      budgetPesos: z.number().positive().nullable().describe('Highest price per gift, in pesos'),
-      excludeAllergens: z.array(AllergenSchema),
-      deliveryDate: z.iso.date().nullable(),
-      occasion: OccasionSchema.nullable(),
-    })
-    .describe('Limits the shopper stated anywhere in the conversation. Null when not stated.'),
+  message: z
+    .string()
+    .min(1)
+    .describe('Short reply in the language of the shopper. Never states prices.'),
   followUpQuestion: z
     .string()
     .min(1)

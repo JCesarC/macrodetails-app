@@ -41,7 +41,7 @@ interface SentBody {
   system: { text: string }[];
   messages: { role: string; content: unknown }[];
   tools: { name: string; strict: boolean; input_schema: object }[];
-  output_config: { effort: string; format: { type: string; schema: object } };
+  output_config: { effort: string; format: { type: string; schema: { properties: object } } };
 }
 
 function start(responses: ReturnType<typeof message>[], model = 'claude-haiku-5-5') {
@@ -107,6 +107,19 @@ describe('AnthropicLanguageModel', () => {
     expect(UNSUPPORTED_IN_STRICT_SCHEMAS.filter((keyword) => used.has(keyword))).toEqual([]);
   });
 
+  it('asks for the limits and the gifts before the text that depends on them', async () => {
+    const { conversation, bodies } = start([message('end_turn', [text(draft)])]);
+
+    await conversation.next([]);
+
+    expect(Object.keys(bodies[0].output_config.format.schema.properties)).toEqual([
+      'understood',
+      'recommendations',
+      'message',
+      'followUpQuestion',
+    ]);
+  });
+
   it('sends tool results after the untouched answer of the model', async () => {
     const { conversation, bodies } = start([
       message('tool_use', [thinking, toolUse]),
@@ -161,7 +174,7 @@ describe('AnthropicLanguageModel', () => {
       [text({ ...draft, message: '', recommendations: [{ slug: 'Taza de Ana', reason: 'Sí' }] })],
       {
         reason: 'invalid-output',
-        detail: 'message: too_small, recommendations.0.slug: invalid_format',
+        detail: 'recommendations.0.slug: invalid_format, message: too_small',
       },
     ],
     ['pause_turn', [], { reason: 'invalid-output', detail: 'stop_reason: pause_turn' }],
