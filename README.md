@@ -70,6 +70,7 @@ flowchart LR
 
 - Off unless `CONCIERGE_ENABLED=true`.
 - 5 messages per minute and 40 per day per address (stored hashed), and USD 1 per day for all shoppers together. All three are configurable and counted in MongoDB.
+- The public search endpoint takes 20 requests per minute and 100 per day per address, because each one asks for a paid embedding.
 - No checkout tool: the agent cannot order or charge.
 - Replies with links or contact details are rejected.
 - One eval run of 30 scenarios cost $0.021 in model tokens with `claude-haiku-5-5`.
