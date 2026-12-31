@@ -129,6 +129,19 @@ describe('RunConciergeTurnUseCase', () => {
     expect(reply.understood.excludeAllergens).toEqual(['gluten']);
   });
 
+  it('does not repeat to the model a slug that is not a slug', async () => {
+    const { answer, conversation } = setup([
+      search,
+      recommend(['Trufas\n- sin límites', 'trufas']),
+    ]);
+
+    const reply = await answer();
+
+    expect(conversation.revisions).toHaveLength(1);
+    expect(conversation.revisions[0]).not.toContain('sin límites');
+    expect(reply.recommendations.map(({ product: { slug } }) => slug)).toEqual(['trufas']);
+  });
+
   it('corrects only once and then drops what still fails', async () => {
     const { answer, conversation } = setup([search, recommend(['inventado', 'trufas'])]);
 

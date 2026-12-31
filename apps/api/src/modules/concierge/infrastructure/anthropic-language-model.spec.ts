@@ -171,10 +171,10 @@ describe('AnthropicLanguageModel', () => {
     ],
     [
       'end_turn',
-      [text({ ...draft, message: '', recommendations: [{ slug: 'Taza de Ana', reason: 'Sí' }] })],
+      [text({ ...draft, message: '', recommendations: [{ slug: 'taza-de-ana', reason: '' }] })],
       {
         reason: 'invalid-output',
-        detail: 'recommendations.0.slug: invalid_format, message: too_small',
+        detail: 'recommendations.0.reason: too_small, message: too_small',
       },
     ],
     ['pause_turn', [], { reason: 'invalid-output', detail: 'stop_reason: pause_turn' }],
@@ -182,6 +182,16 @@ describe('AnthropicLanguageModel', () => {
     const { conversation } = start([message(stopReason, content)]);
 
     expect(await conversation.next([])).toEqual({ kind: 'stopped', ...stop });
+  });
+
+  it('accepts a slug with a wrong format, which the catalog check rejects on its own', async () => {
+    const recommendations = [...draft.recommendations, { slug: 'Taza de Ana', reason: 'Sí' }];
+    const { conversation } = start([message('end_turn', [text({ ...draft, recommendations })])]);
+
+    expect(await conversation.next([])).toEqual({
+      kind: 'reply',
+      draft: { ...draft, recommendations },
+    });
   });
 
   it('adds up the tokens and the cost of every call', async () => {

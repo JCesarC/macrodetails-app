@@ -1,3 +1,4 @@
+import { SlugSchema } from '@macrodetails/contracts';
 import type { GroundingResult, Violation } from './ground-reply.js';
 
 const EXPLANATIONS: Record<Violation, string> = {
@@ -11,7 +12,7 @@ const EXPLANATIONS: Record<Violation, string> = {
 export function revisionNote(rejected: GroundingResult['rejected']): string {
   const problems = rejected.map(
     ({ slug, violations }) =>
-      `- ${slug}: ${violations.map((violation) => EXPLANATIONS[violation]).join('; ')}`,
+      `- ${nameOf(slug)}: ${violations.map((violation) => EXPLANATIONS[violation]).join('; ')}`,
   );
   return [
     'Automatic catalog check, not written by the shopper. These recommendations cannot be shown:',
@@ -19,4 +20,9 @@ export function revisionNote(rejected: GroundingResult['rejected']): string {
     'Answer the last message of the shopper again. Replace these products with others that the ' +
       'tools return and that respect every limit, or leave them out. Do not mention this check.',
   ].join('\n');
+}
+
+/** A malformed slug is free text, which must not pass for a part of the check. */
+function nameOf(slug: string): string {
+  return SlugSchema.safeParse(slug).success ? slug : 'a slug with an invalid format';
 }

@@ -3,7 +3,6 @@ import {
   AllergenSchema,
   CONCIERGE_MAX_RECOMMENDATIONS,
   OccasionSchema,
-  SlugSchema,
 } from '@macrodetails/contracts';
 
 /**
@@ -25,7 +24,10 @@ export const ReplyDraftSchema = z.object({
   recommendations: z
     .array(
       z.object({
-        slug: SlugSchema.describe('Slug exactly as a tool returned it'),
+        // Any text: `groundReply` rejects a wrong slug without losing the other gifts.
+        slug: z
+          .string()
+          .describe('Slug exactly as a tool returned it: lowercase letters, digits and dashes'),
         reason: z.string().min(1).describe('One sentence: why this gift fits this person'),
       }),
     )
