@@ -1,6 +1,5 @@
 import {
   mayContainAllergen,
-  type Allergen,
   type Category,
   type ConciergeErrorCode,
   type Occasion,
