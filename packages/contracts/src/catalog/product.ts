@@ -6,7 +6,7 @@ import {
   SlugSchema,
   pageOf,
 } from '../common/primitives.js';
-import { AllergenSchema, CategorySchema, OccasionSchema } from './taxonomy.js';
+import { ProductAllergenSchema, CategorySchema, OccasionSchema } from './taxonomy.js';
 import { VendorSummarySchema } from './vendor.js';
 
 export const ProductImageSchema = z.object({
@@ -55,7 +55,7 @@ export const ProductSchema = z
     price: MoneySchema,
     images: z.array(ProductImageSchema),
     options: z.array(ProductOptionSchema),
-    allergens: z.array(AllergenSchema),
+    allergens: z.array(ProductAllergenSchema),
     leadTimeHours: z.number().int().min(0),
   })
   .meta({ id: 'Product' });

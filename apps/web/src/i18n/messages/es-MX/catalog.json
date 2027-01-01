@@ -25,7 +25,8 @@
     "nuts": "Nueces",
     "peanuts": "Cacahuate",
     "soy": "Soya",
-    "pollen": "Polen"
+    "pollen": "Polen",
+    "unconfirmed": "Sin confirmar con el artesano"
   },
   "sort": {
     "label": "Ordenar por",

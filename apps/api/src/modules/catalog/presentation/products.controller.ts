@@ -51,7 +51,7 @@ export class ProductsController {
     summary: 'Search products by meaning and words, with exact filters',
     description:
       'Hybrid search: vector and text rankings fused with RRF. Category, occasion, price and ' +
-      'excluded allergens are exact filters. `mode` is `text` when embeddings are unavailable.',
+      'excluded allergens are exact filters (unconfirmed allergens are excluded too). `mode` is `text` when embeddings are unavailable.',
   })
   @ApiOkResponse({ description: 'Best matches first', standardSchema: ProductSearchResultSchema })
   @ApiTooManyRequestsResponse({ description: 'This address searched too often; see Retry-After' })

@@ -1,3 +1,4 @@
+import { UNCONFIRMED_ALLERGENS } from '@macrodetails/contracts';
 import type { SearchFilters } from '../domain/product-ranking.js';
 
 export type SearchFilter = Record<string, unknown>;
@@ -20,7 +21,9 @@ export function searchFilter(filters: SearchFilters): SearchFilter {
       ...(filters.maxPrice !== undefined && { $lte: filters.maxPrice }),
     };
   }
-  if (filters.excludeAllergens?.length) filter.allergens = { $nin: filters.excludeAllergens };
+  if (filters.excludeAllergens?.length) {
+    filter.allergens = { $nin: [...filters.excludeAllergens, UNCONFIRMED_ALLERGENS] };
+  }
   if (filters.maxLeadTimeHours !== undefined) {
     filter.leadTimeHours = { $lte: filters.maxLeadTimeHours };
   }

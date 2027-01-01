@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
+import { parseArgs } from 'node:util';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { getModelToken } from '@nestjs/mongoose';
@@ -17,12 +18,14 @@ import {
   VENDOR_MODEL,
   type VendorDocument,
 } from '../modules/vendors/infrastructure/vendor.schema.js';
-import { products } from './data/products.js';
+import { selectCatalog, type Catalog } from './catalogs.js';
 import { seedPhotoKey } from './photo-key.js';
-import { vendors } from './data/vendors.js';
+import { pruneCatalog } from './prune-catalog.js';
 import { SeedProductSchema, SeedVendorSchema } from './seed-schemas.js';
 
-const ASSETS_DIR = join(import.meta.dirname, '..', '..', 'seed-assets', 'products');
+const API_DIR = join(import.meta.dirname, '..', '..');
+const ASSETS_DIR = process.env.SEED_ASSETS_DIR ?? join(API_DIR, 'seed-assets', 'products');
+const BACKUP_DIR = process.env.SEED_BACKUP_DIR ?? join(API_DIR, 'seed-backups');
 const CONTENT_TYPES: Record<string, string> = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -32,13 +35,24 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 /**
- * Idempotent demo seed: upserts vendors and products by slug.
+ * Idempotent seed: upserts vendors and products by slug. `--catalog=real` loads
+ * partner data and requires a photo for every product. `--replace` then deletes
+ * everything outside that catalog, after backing it up.
  * Photos placed in seed-assets/products/<product-slug>/ are uploaded to the
  * media bucket when storage is configured; otherwise existing images are kept.
  * Products whose text changed are embedded again when embeddings are configured.
  */
 async function main() {
   const logger = new Logger('Seed');
+  const { values } = parseArgs({
+    options: {
+      catalog: { type: 'string', default: 'demo' },
+      replace: { type: 'boolean', default: false },
+    },
+  });
+  const catalog = selectCatalog(values.catalog);
+  if (values.catalog === 'real') await requirePhotos(catalog);
+  const { vendors, products } = catalog;
   const app = await NestFactory.createApplicationContext(AppModule, {
     logger: ['log', 'error', 'warn'],
   });
@@ -82,12 +96,38 @@ async function main() {
         { upsert: true },
       );
     }
+    if (values.replace) {
+      const pruned = await pruneCatalog(
+        { products: productModel, vendors: vendorModel },
+        catalog,
+        BACKUP_DIR,
+      );
+      logger.log(
+        `Removed ${pruned.products} products and ${pruned.vendors} vendors. Backup: ${pruned.backupFile}`,
+      );
+    }
     await productModel.syncIndexes();
     logger.log(`Products upserted: ${products.length} (${withPhotos} with new photos)`);
 
     await embedProducts(app.get(EmbedProductsUseCase, { strict: false }), logger);
   } finally {
     await app.close();
+  }
+}
+
+async function photoFiles(slug: string): Promise<string[]> {
+  return (await readdir(join(ASSETS_DIR, slug)).catch(() => []))
+    .filter((file) => extname(file).toLowerCase() in CONTENT_TYPES)
+    .sort();
+}
+
+async function requirePhotos({ products }: Catalog): Promise<void> {
+  const missing = [];
+  for (const { slug } of products) {
+    if ((await photoFiles(slug)).length === 0) missing.push(slug);
+  }
+  if (missing.length > 0) {
+    throw new Error(`No photos in ${ASSETS_DIR} for: ${missing.join(', ')}`);
   }
 }
 
@@ -107,9 +147,7 @@ async function uploadPhotos(
   logger: Logger,
 ): Promise<{ url: string; alt: string }[] | null> {
   const dir = join(ASSETS_DIR, slug);
-  const files = (await readdir(dir).catch(() => []))
-    .filter((file) => extname(file).toLowerCase() in CONTENT_TYPES)
-    .sort();
+  const files = await photoFiles(slug);
   if (files.length === 0) return null;
 
   try {

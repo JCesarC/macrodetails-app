@@ -28,6 +28,12 @@ describe('productEmbeddingText', () => {
     );
   });
 
+  it('never says a product contains unconfirmed allergens', () => {
+    const text = productEmbeddingText({ ...cake, allergens: ['unconfirmed'] });
+
+    expect(text).not.toContain('Contiene');
+  });
+
   it('leaves out empty sections', () => {
     const text = productEmbeddingText({
       ...cake,

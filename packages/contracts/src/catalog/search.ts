@@ -20,7 +20,7 @@ export const ProductSearchQuerySchema = z
     /** Price bounds in centavos. */
     minPrice: z.coerce.number().int().nonnegative().optional(),
     maxPrice: z.coerce.number().int().nonnegative().optional(),
-    /** Products containing any of these allergens are never returned. */
+    /** Products that contain any of these, or have unconfirmed allergens, are never returned. */
     excludeAllergens: z
       .preprocess(commaSeparated, z.array(AllergenSchema).max(ALLERGENS.length))
       .optional(),

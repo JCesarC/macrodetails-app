@@ -28,3 +28,6 @@ cdk-outputs.json
 
 # Report of the last eval run
 apps/api/evals/report.md
+
+# Catalog backups written by the seed before deleting
+apps/api/seed-backups/
