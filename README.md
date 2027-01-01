@@ -132,6 +132,8 @@ To use MongoDB Atlas instead of the local container, change `MONGODB_URI` in `ap
 
 With `VOYAGE_API_KEY` set in `apps/api/.env`, the seed also embeds the products for semantic search; without it the seed skips that step. Run `pnpm --filter @macrodetails/api embed` to embed again after changing products.
 
+`seed` loads fictional demo data. Deployed environments load the partner catalog with `pnpm --filter @macrodetails/api seed --catalog=real`, which needs a photo for every product in `apps/api/seed-assets/products/<slug>/` (or `SEED_ASSETS_DIR`). Adding `--replace` deletes every other product and vendor after writing a backup to `apps/api/seed-backups/` (or `SEED_BACKUP_DIR`).
+
 ## Scripts
 
 | Command                                        | What it does                                         |
