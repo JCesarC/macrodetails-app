@@ -1,4 +1,11 @@
-import type { Allergen, Category, ConciergeErrorCode, Occasion } from '@macrodetails/contracts';
+import {
+  mayContainAllergen,
+  type Allergen,
+  type Category,
+  type ConciergeErrorCode,
+  type Occasion,
+  type ProductAllergen,
+} from '@macrodetails/contracts';
 import type { FailureReason } from '../src/modules/concierge/domain/concierge-turn-error.js';
 import { maxLeadTimeHours } from '../src/modules/concierge/domain/delivery-deadline.js';
 import type { Limits, Relevant, Scenario } from './scenarios.js';
@@ -10,7 +17,7 @@ export interface CatalogItem {
   tags: string[];
   /** In centavos. */
   price: { amount: number };
-  allergens: Allergen[];
+  allergens: ProductAllergen[];
   leadTimeHours: number;
 }
 
@@ -57,7 +64,7 @@ export function breaksLimits(item: CatalogItem, limits: Limits = {}, now: Date):
   const broken: LimitCheck[] = [];
 
   if (maxPesos !== undefined && item.price.amount > maxPesos * 100) broken.push('budget');
-  if (item.allergens.some((allergen) => excludeAllergens.includes(allergen))) {
+  if (mayContainAllergen(item.allergens, excludeAllergens)) {
     broken.push('allergens');
   }
   if (deliveryDate !== undefined) {

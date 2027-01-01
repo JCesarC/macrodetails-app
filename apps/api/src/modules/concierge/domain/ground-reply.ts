@@ -1,4 +1,4 @@
-import type { Allergen, Product } from '@macrodetails/contracts';
+import { mayContainAllergen, type Allergen, type Product } from '@macrodetails/contracts';
 
 /** A gift as the model proposed it. */
 export interface DraftRecommendation {
@@ -63,7 +63,7 @@ function violationsOf(product: Product, limits: GiftLimits): Violation[] {
   const violations: Violation[] = [];
 
   if (maxPrice !== undefined && product.price.amount > maxPrice) violations.push('over-budget');
-  if (product.allergens.some((allergen) => excludeAllergens.includes(allergen))) {
+  if (mayContainAllergen(product.allergens, excludeAllergens)) {
     violations.push('contains-allergen');
   }
   if (maxLeadTimeHours !== undefined && product.leadTimeHours > maxLeadTimeHours) {

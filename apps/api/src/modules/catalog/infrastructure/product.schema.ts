@@ -1,5 +1,5 @@
 import { Schema, type InferSchemaType } from 'mongoose';
-import { ALLERGENS, CATEGORIES, OCCASIONS } from '@macrodetails/contracts';
+import { PRODUCT_ALLERGENS, CATEGORIES, OCCASIONS } from '@macrodetails/contracts';
 
 export const PRODUCT_MODEL = 'Product';
 
@@ -24,7 +24,7 @@ export const ProductSchema = new Schema(
     images: { type: [{ _id: false, url: String, alt: String }], default: [] },
     // Options are validated by the shared Zod contract before they get here.
     options: { type: [Schema.Types.Mixed], default: [] },
-    allergens: { type: [String], enum: ALLERGENS, default: [] },
+    allergens: { type: [String], enum: PRODUCT_ALLERGENS, default: [] },
     leadTimeHours: { type: Number, required: true, min: 0 },
     active: { type: Boolean, default: true },
     embedding: { type: [Number], select: false, default: undefined },
