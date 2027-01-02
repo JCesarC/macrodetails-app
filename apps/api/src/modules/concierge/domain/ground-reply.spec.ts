@@ -38,6 +38,17 @@ describe('groundReply', () => {
     expect(violationsOfBrownies({ maxPrice: 35000 })).toBeUndefined();
   });
 
+  it('rejects unconfirmed allergens only when the shopper has an allergy', () => {
+    const mystery = product('fresas', { allergens: ['unconfirmed'] });
+    const review = (limits: GiftLimits) =>
+      groundReply([{ slug: 'fresas', reason: 'r' }], new Map([['fresas', mystery]]), limits);
+
+    expect(review({ excludeAllergens: ['nuts'] }).rejected).toEqual([
+      { slug: 'fresas', violations: ['contains-allergen'] },
+    ]);
+    expect(review(noLimits).rejected).toEqual([]);
+  });
+
   it('rejects a product with an excluded allergen', () => {
     expect(violationsOfBrownies({ excludeAllergens: ['nuts', 'gluten'] })).toEqual([
       'contains-allergen',

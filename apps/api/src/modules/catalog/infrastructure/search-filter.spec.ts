@@ -23,7 +23,13 @@ describe('searchFilter', () => {
 
   it('excludes every product that contains one of the allergens', () => {
     expect(searchFilter({ excludeAllergens: ['gluten', 'nuts'] }).allergens).toEqual({
-      $nin: ['gluten', 'nuts'],
+      $nin: ['gluten', 'nuts', 'unconfirmed'],
+    });
+  });
+
+  it('never offers unconfirmed allergens to someone with an allergy', () => {
+    expect(searchFilter({ excludeAllergens: ['pollen'] }).allergens).toEqual({
+      $nin: ['pollen', 'unconfirmed'],
     });
   });
 

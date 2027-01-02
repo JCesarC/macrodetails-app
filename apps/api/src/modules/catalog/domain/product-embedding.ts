@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto';
-import type { Allergen, Category, Occasion } from '@macrodetails/contracts';
+import {
+  UNCONFIRMED_ALLERGENS,
+  type Allergen,
+  type ProductAllergen,
+  type Category,
+  type Occasion,
+} from '@macrodetails/contracts';
 
 /** The product fields that describe what a gift is, which is what search should match. */
 export interface EmbeddableProductContent {
@@ -8,7 +14,7 @@ export interface EmbeddableProductContent {
   category: Category;
   occasions: readonly Occasion[];
   tags: readonly string[];
-  allergens: readonly Allergen[];
+  allergens: readonly ProductAllergen[];
 }
 
 const CATEGORY_NAMES: Record<Category, string> = {
@@ -49,6 +55,7 @@ const ALLERGEN_NAMES: Record<Allergen, string> = {
  * not meaning, and changing them should not force a re-embed.
  */
 export function productEmbeddingText(product: EmbeddableProductContent): string {
+  const declared = product.allergens.filter((a) => a !== UNCONFIRMED_ALLERGENS);
   const lines = [
     product.name,
     `Categoría: ${CATEGORY_NAMES[product.category]}`,
@@ -56,8 +63,7 @@ export function productEmbeddingText(product: EmbeddableProductContent): string 
       `Ocasiones: ${product.occasions.map((o) => OCCASION_NAMES[o]).join(', ')}`,
     product.tags.length > 0 && `Etiquetas: ${product.tags.join(', ')}`,
     product.description.trim(),
-    product.allergens.length > 0 &&
-      `Contiene: ${product.allergens.map((a) => ALLERGEN_NAMES[a]).join(', ')}`,
+    declared.length > 0 && `Contiene: ${declared.map((a) => ALLERGEN_NAMES[a]).join(', ')}`,
   ];
   return lines.filter(Boolean).join('\n');
 }

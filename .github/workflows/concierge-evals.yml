@@ -42,11 +42,11 @@ jobs:
       VOYAGE_API_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.VOYAGE_API_KEY || '' }}
       EVALS_BUDGET_USD: '0.5'
     steps:
-      - name: Allow only the first five runs with the real model
+      - name: Allow only the first ten runs with the real model
         if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
-          MAX_REAL_RUNS: 5
+          MAX_REAL_RUNS: 10
         run: |
           if [ "$GITHUB_RUN_ATTEMPT" != "1" ]; then
             echo "::error::A re-run would spend again without being counted. Start a new run instead."

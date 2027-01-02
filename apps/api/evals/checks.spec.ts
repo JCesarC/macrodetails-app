@@ -123,6 +123,19 @@ describe('checkScenario', () => {
     expect(failed(scenario(), blocked)).toEqual(['outcome']);
   });
 
+  it('says why a turn ended without a reply', () => {
+    const incomplete: TurnResult = {
+      kind: 'error',
+      code: 'incomplete',
+      reason: 'all-rejected',
+      detail: 'over-budget',
+    };
+
+    expect(checkScenario(scenario(), incomplete, catalog, NOW)).toEqual([
+      { check: 'outcome', detail: 'the turn ended with incomplete (all-rejected: over-budget)' },
+    ]);
+  });
+
   it.each(['Cuesta $450.', 'Son 450 pesos.'])('reports a price written in the text: %s', (text) => {
     expect(failed(scenario(), reply(['cheap'], { message: text }))).toEqual(['text']);
   });

@@ -140,16 +140,26 @@ function toModelStep({ stop_reason, content }: Anthropic.Message): ModelStep {
     case 'model_context_window_exceeded':
       return { kind: 'stopped', reason: 'max-tokens' };
     default:
-      return { kind: 'stopped', reason: 'invalid-output' };
+      return invalidOutput(`stop_reason: ${stop_reason}`);
   }
 }
 
 function parseDraft(content: Anthropic.ContentBlock[]): ModelStep {
   const text = content.map((block) => (block.type === 'text' ? block.text : '')).join('');
-  const draft = ReplyDraftSchema.safeParse(parseJson(text));
-  return draft.success
-    ? { kind: 'reply', draft: draft.data }
-    : { kind: 'stopped', reason: 'invalid-output' };
+  if (text === '') return invalidOutput('no text');
+
+  const json = parseJson(text);
+  if (json === undefined) return invalidOutput('not JSON');
+
+  const draft = ReplyDraftSchema.safeParse(json);
+  if (draft.success) return { kind: 'reply', draft: draft.data };
+  return invalidOutput(
+    draft.error.issues.map(({ path, code }) => `${path.join('.')}: ${code}`).join(', '),
+  );
+}
+
+function invalidOutput(detail: string): ModelStep {
+  return { kind: 'stopped', reason: 'invalid-output', detail };
 }
 
 function parseJson(text: string): unknown {

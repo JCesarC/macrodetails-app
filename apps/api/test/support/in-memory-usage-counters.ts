@@ -1,4 +1,4 @@
-import { UsageCounters } from '../../src/modules/concierge/domain/usage-counters.js';
+import { UsageCounters } from '../../src/modules/usage/index.js';
 
 export class InMemoryUsageCounters extends UsageCounters {
   readonly totals = new Map<string, number>();

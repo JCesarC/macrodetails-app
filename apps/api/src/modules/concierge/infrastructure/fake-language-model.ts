@@ -74,6 +74,7 @@ function recommend(results: readonly ToolResult[]): ModelStep {
       message: slugs.length > 0 ? 'Encontré estas opciones.' : 'No encontré opciones.',
       recommendations: slugs.map((slug) => ({ slug, reason: 'Coincide con tu búsqueda.' })),
       understood: { budgetPesos: null, excludeAllergens: [], deliveryDate: null, occasion: null },
+      addsToEarlierGift: false,
       followUpQuestion: null,
     },
   };

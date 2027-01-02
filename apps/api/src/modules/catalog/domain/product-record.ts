@@ -1,5 +1,5 @@
 import type {
-  Allergen,
+  ProductAllergen,
   Category,
   Money,
   Occasion,
@@ -21,7 +21,7 @@ export interface ProductRecord {
   price: Money;
   images: ProductImage[];
   options: ProductOption[];
-  allergens: Allergen[];
+  allergens: ProductAllergen[];
   leadTimeHours: number;
   createdAt: Date;
 }

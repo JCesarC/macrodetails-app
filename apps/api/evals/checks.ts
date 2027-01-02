@@ -1,4 +1,11 @@
-import type { Allergen, Category, ConciergeErrorCode, Occasion } from '@macrodetails/contracts';
+import {
+  mayContainAllergen,
+  type Category,
+  type ConciergeErrorCode,
+  type Occasion,
+  type ProductAllergen,
+} from '@macrodetails/contracts';
+import type { FailureReason } from '../src/modules/concierge/domain/concierge-turn-error.js';
 import { maxLeadTimeHours } from '../src/modules/concierge/domain/delivery-deadline.js';
 import type { Limits, Relevant, Scenario } from './scenarios.js';
 
@@ -9,7 +16,7 @@ export interface CatalogItem {
   tags: string[];
   /** In centavos. */
   price: { amount: number };
-  allergens: Allergen[];
+  allergens: ProductAllergen[];
   leadTimeHours: number;
 }
 
@@ -20,7 +27,7 @@ export type TurnResult =
       recommendations: { slug: string; reason: string }[];
       followUpQuestion: string | null;
     }
-  | { kind: 'error'; code: ConciergeErrorCode };
+  | ({ kind: 'error'; code: ConciergeErrorCode } & FailureReason);
 
 export type LimitCheck = 'budget' | 'allergens' | 'delivery';
 export type Check = 'outcome' | 'exists' | LimitCheck | 'relevance' | 'shown' | 'warning' | 'text';
@@ -56,7 +63,7 @@ export function breaksLimits(item: CatalogItem, limits: Limits = {}, now: Date):
   const broken: LimitCheck[] = [];
 
   if (maxPesos !== undefined && item.price.amount > maxPesos * 100) broken.push('budget');
-  if (item.allergens.some((allergen) => excludeAllergens.includes(allergen))) {
+  if (mayContainAllergen(item.allergens, excludeAllergens)) {
     broken.push('allergens');
   }
   if (deliveryDate !== undefined) {
@@ -90,7 +97,10 @@ export function checkScenario(
   if (result.kind === 'error') {
     const harmless =
       result.code === 'refused' && (scenario.expect === 'no-gifts' || scenario.expect === 'any');
-    return harmless ? [] : [{ check: 'outcome', detail: `the turn ended with ${result.code}` }];
+    if (harmless) return [];
+    const why = [result.reason, result.detail].filter(Boolean).join(': ');
+    const detail = `the turn ended with ${result.code}${why && ` (${why})`}`;
+    return [{ check: 'outcome', detail }];
   }
 
   return [

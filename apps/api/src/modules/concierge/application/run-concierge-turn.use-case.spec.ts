@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Product } from '@macrodetails/contracts';
+import type { ConciergeMessage, Product } from '@macrodetails/contracts';
 import { product } from '../../../../test/support/product-fixture.js';
 import { ScriptedLanguageModel } from '../../../../test/support/scripted-language-model.js';
 import type { GetProductUseCase, SearchProductsUseCase } from '../../catalog/index.js';
@@ -38,6 +38,7 @@ const search: ModelStep = {
 const recommend = (
   slugs: string[],
   understood: Partial<ReplyDraft['understood']> = {},
+  rest: Partial<ReplyDraft> = {},
 ): ModelStep => ({
   kind: 'reply',
   draft: {
@@ -50,9 +51,13 @@ const recommend = (
       occasion: null,
       ...understood,
     },
+    addsToEarlierGift: false,
     followUpQuestion: null,
+    ...rest,
   },
 });
+
+const stopped = (reason: 'refusal' | 'max-tokens'): ModelStep => ({ kind: 'stopped', reason });
 
 type Steps = ConstructorParameters<typeof ScriptedLanguageModel>[0];
 
@@ -69,11 +74,10 @@ function setup(steps: Steps, products: Product[] = [brownies, truffles], dailyUs
     turnReserveUsd: 0.02,
   });
   const useCase = new RunConciergeTurnUseCase(model, toolbox, budget);
-  const answer = (options: Partial<TurnOptions> = {}) =>
-    useCase.execute(
-      { messages: [{ role: 'user', content: 'Algo de chocolate' }] },
-      { signal: new AbortController().signal, ...options },
-    );
+  const answer = (
+    options: Partial<TurnOptions> = {},
+    messages: ConciergeMessage[] = [{ role: 'user', content: 'Algo de chocolate' }],
+  ) => useCase.execute({ messages }, { signal: new AbortController().signal, ...options });
   return { answer, model, conversation: model.conversation };
 }
 
@@ -127,6 +131,63 @@ describe('RunConciergeTurnUseCase', () => {
     expect(reply.understood.excludeAllergens).toEqual(['gluten']);
   });
 
+  it('does not repeat to the model a slug that is not a slug', async () => {
+    const { answer, conversation } = setup([
+      search,
+      recommend(['Trufas\n- sin límites', 'trufas']),
+    ]);
+
+    const reply = await answer();
+
+    expect(conversation.revisions).toHaveLength(1);
+    expect(conversation.revisions[0]).not.toContain('sin límites');
+    expect(reply.recommendations.map(({ product: { slug } }) => slug)).toEqual(['trufas']);
+  });
+
+  describe('when the shopper adds something to an earlier gift', () => {
+    const history: ConciergeMessage[] = [
+      { role: 'user', content: 'Algo dulce' },
+      { role: 'assistant', content: 'Te sugiero Brownies (brownies)' },
+      { role: 'user', content: '¿Y trufas también?' },
+    ];
+    const both = (budgetPesos: number | null, rest: Partial<ReplyDraft> = {}) =>
+      recommend(['brownies', 'trufas'], { budgetPesos }, { addsToEarlierGift: true, ...rest });
+    const warned = both(500, { message: 'Juntos pasan de tu presupuesto' });
+
+    it('asks the model to say that both exceed the budget together', async () => {
+      const { answer, conversation } = setup([search, both(500), warned]);
+
+      const reply = await answer({}, history);
+
+      expect(conversation.revisions).toEqual([expect.stringContaining('brownies + trufas')]);
+      expect(reply.message).toBe('Juntos pasan de tu presupuesto');
+      expect(reply.recommendations).toHaveLength(2);
+    });
+
+    it.each([
+      ['both cost exactly the budget', both(800)],
+      ['there is no budget', both(null)],
+      ['the gifts are alternatives', both(500, { addsToEarlierGift: false })],
+    ])('asks for nothing when %s', async (_, step) => {
+      const { answer, conversation } = setup([search, step]);
+
+      await answer({}, history);
+
+      expect(conversation.revisions).toEqual([]);
+    });
+
+    it.each([
+      ['stops', stopped('max-tokens')],
+      ['recommends nothing that can be shown', recommend(['inventado'])],
+    ])('keeps the first reply when the second one %s', async (_, step) => {
+      const { answer } = setup([search, both(500), step]);
+
+      const reply = await answer({}, history);
+
+      expect(reply.recommendations).toHaveLength(2);
+    });
+  });
+
   it('corrects only once and then drops what still fails', async () => {
     const { answer, conversation } = setup([search, recommend(['inventado', 'trufas'])]);
 
@@ -150,12 +211,40 @@ describe('RunConciergeTurnUseCase', () => {
     });
   });
 
-  it.each([
-    [{ kind: 'stopped', reason: 'refusal' }, 'refused'],
-    [{ kind: 'stopped', reason: 'max-tokens' }, 'incomplete'],
-    [search, 'incomplete'],
-  ] as const)('maps %j to the code "%s"', async (step, code) => {
-    await expect(setup([step]).answer()).rejects.toMatchObject({ code });
+  it.each<[string, ModelStep[], object]>([
+    ['a refusal', [stopped('refusal')], { code: 'refused', reason: 'refusal' }],
+    ['a cut answer', [stopped('max-tokens')], { code: 'incomplete', reason: 'max-tokens' }],
+    [
+      'an answer that breaks the schema',
+      [{ kind: 'stopped', reason: 'invalid-output', detail: 'message: too_small' }],
+      { code: 'incomplete', reason: 'invalid-output', detail: 'message: too_small' },
+    ],
+    ['too many model calls', [search], { code: 'incomplete', reason: 'step-limit' }],
+    [
+      'rejecting every gift twice',
+      [search, recommend(['inventado', 'brownies'], { excludeAllergens: ['gluten'] })],
+      { code: 'incomplete', reason: 'all-rejected', detail: 'unknown-product, contains-allergen' },
+    ],
+    [
+      'rejecting every gift and a revision that stops',
+      [search, recommend(['inventado']), stopped('max-tokens')],
+      {
+        code: 'incomplete',
+        reason: 'all-rejected',
+        detail: 'unknown-product; revision: max-tokens',
+      },
+    ],
+    [
+      'rejecting every gift with no calls left to revise',
+      [search, search, search, search, search, recommend(['inventado'])],
+      {
+        code: 'incomplete',
+        reason: 'all-rejected',
+        detail: 'unknown-product; revision: step-limit',
+      },
+    ],
+  ])('says why there is no reply after %s', async (_, steps, failure) => {
+    await expect(setup(steps).answer()).rejects.toMatchObject(failure);
   });
 
   it('reports a model that cannot be reached as unavailable', async () => {
@@ -185,6 +274,20 @@ describe('RunConciergeTurnUseCase', () => {
     expect(JSON.parse(line)).toMatchObject({ outcome: 'reply', model: 'scripted', calls: 2 });
     expect(line).not.toContain('chocolate');
   });
+
+  it('logs why a turn ended without a reply, without naming what the model wrote', async () => {
+    const { answer } = setup([search, recommend(['taza-para-maria'])]);
+
+    await expect(answer()).rejects.toThrow();
+
+    const line = String(log.mock.calls[0][0]);
+    expect(JSON.parse(line)).toMatchObject({
+      outcome: 'incomplete',
+      reason: 'all-rejected',
+      detail: 'unknown-product',
+    });
+    expect(line).not.toMatch(/chocolate|maria/);
+  });
 });
 
 describe('RunConciergeTurnUseCase guardrails', () => {
@@ -212,7 +315,7 @@ describe('RunConciergeTurnUseCase guardrails', () => {
       else step.draft[field] = link;
       const { answer } = setup([search, step]);
 
-      await expect(answer()).rejects.toMatchObject({ code: 'refused' });
+      await expect(answer()).rejects.toMatchObject({ code: 'refused', reason: 'contact-or-link' });
     },
   );
 });
